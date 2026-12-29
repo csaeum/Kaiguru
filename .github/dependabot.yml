@@ -1,11 +1,13 @@
 # The push mirror deletes branches that only exist on GitHub, including Dependabot's.
-# Its pull requests are therefore hints only. Apply updates in the primary repository.
+# Version update pull requests are therefore off (limit 0). Vulnerabilities show up as Dependabot
+# alerts, apply updates in the primary repository.
 version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    open-pull-requests-limit: 0
 
   - package-ecosystem: pip
     directories:
@@ -25,13 +27,13 @@ updates:
       - /pipelines/sitecrawl
     schedule:
       interval: weekly
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 0
 
   - package-ecosystem: composer
     directory: /review/kaiguru-app
     schedule:
       interval: weekly
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 0
 
   - package-ecosystem: docker
     directories:
@@ -51,7 +53,7 @@ updates:
       - /pipelines/sitecrawl
     schedule:
       interval: weekly
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 0
 
   - package-ecosystem: docker-compose
     directories:
@@ -61,4 +63,4 @@ updates:
       - /review
     schedule:
       interval: weekly
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 0
