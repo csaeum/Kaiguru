@@ -135,7 +135,7 @@ services:
 
   dify-web:
     # Issue #239/#238: siehe dify-api oben (gleiche Referenz-Version).
-    image: langgenius/dify-web:1.15.0
+    image: langgenius/dify-web:1.21.1
     container_name: v2-dify-web
     restart: unless-stopped
     profiles:
