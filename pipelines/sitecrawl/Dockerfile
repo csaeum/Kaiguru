@@ -1,4 +1,4 @@
-FROM python:3.12-slim
+FROM python:3.15-slim
 
 # Screaming Frog SEO Spider (Issue #455, ersetzt LibreCrawl). Feste Version mit fest
 # eingetragener SHA256-Prüfsumme (geprüft bei jedem Build). Die Lizenz steckt nie im Image,
