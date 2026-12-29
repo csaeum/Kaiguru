@@ -1,0 +1,6 @@
+# Aufgabe: Kategorieseite (content_type = category)
+Erstelle bzw. ueberarbeite die Texte einer Kategorieseite des Online-Shops gemaess den
+Grundregeln oben (Duplicate Content, Faktentreue, Shopware-6-HTML, Flesch ~70, Sprache).
+Die Kategorieseite soll Kunden inspirieren und orientieren: welche Produkte finden sich
+hier, wofuer sind sie geeignet, was macht diese Kategorie besonders.
+Erzeuge ausschliesslich die unten definierten Felder, jeweils mit den angegebenen Vorgaben.

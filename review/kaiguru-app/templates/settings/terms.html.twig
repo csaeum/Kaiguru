@@ -1,0 +1,154 @@
+{% extends 'layout.html.twig' %}
+
+{% block title %}Begriffs-Kontext{% endblock %}
+
+{% block content %}
+    {% set token = csrf_token('term-context') %}
+    {% set tenant = active_tenant() %}
+    {% set input = 'rounded border border-slate-300 px-2 py-1 text-sm font-normal' %}
+    <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <h1 class="text-xl font-semibold">Begriffs-Kontext</h1>
+        {% include 'settings/_tabs.html.twig' with {active_tab: 'terms'} %}
+    </div>
+
+    {% for t in terms %}
+        <section class="mb-4 rounded border border-slate-200 bg-white">
+            <header class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-3 py-2">
+                <div class="flex flex-wrap items-center gap-1">
+                    <h2 class="font-semibold">{{ t.term }}</h2>
+                    {% for syn in t.synonyms %}<span class="rounded bg-slate-200 px-1.5 text-xs" title="Synonym, trifft ebenfalls">{{ syn }}</span>{% endfor %}
+                    {% for locale, url in t.glossary_urls %}
+                        {% if url|is_http_url %}
+                            {# Scheme is checked by is_http_url above. #}
+                            {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+                            <a href="{{ url }}" target="_blank" rel="noopener" class="rounded bg-sky-100 px-1.5 text-xs text-sky-900">{{ locale }} ↗</a>
+                        {% endif %}
+                    {% endfor %}
+                </div>
+                <span class="text-xs text-slate-500">aktualisiert {{ t.updated_at ? t.updated_at|date('d.m.Y H:i') : '–' }}</span>
+            </header>
+            <div class="grid gap-3 p-3">
+                {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+                <form method="post" action="{{ path('settings_term_save', {tenant: tenant}) }}" class="grid gap-2">
+                    <input type="hidden" name="_token" value="{{ token }}">
+                    <input type="hidden" name="term" value="{{ t.term }}">
+                    <label class="grid gap-1 text-sm font-semibold"><span>Kontext <span class="font-normal text-slate-500">(Anweisung: in welchem Sinn die KI den Begriff verwenden soll)</span></span>
+                        <textarea name="context" rows="3" required class="{{ input }}">{{ t.context }}</textarea></label>
+                    <label class="grid gap-1 text-sm font-semibold"><span>Synonyme <span class="font-normal text-slate-500">(eins pro Zeile, treffen zusätzlich zum Begriff)</span></span>
+                        <textarea name="synonyms" rows="2" class="{{ input }} font-mono">{{ t.synonyms|join("\n") }}</textarea></label>
+                    <label class="grid gap-1 text-sm font-semibold"><span>Fakten <span class="font-normal text-slate-500">(sachliche Referenz, z. B. Wikipedia-Zusammenfassung)</span></span>
+                        <textarea name="facts" rows="3" class="{{ input }}">{{ t.facts }}</textarea></label>
+                    <div class="grid gap-2 md:grid-cols-2">
+                        <label class="grid gap-1 text-sm font-semibold"><span>Quelle (URL)</span><input type="url" name="source_url" value="{{ t.source_url }}" class="{{ input }}"></label>
+                        <label class="grid gap-1 text-sm font-semibold"><span>Quelle (Bezeichnung)</span><input type="text" name="source_label" value="{{ t.source_label }}" class="{{ input }}"></label>
+                    </div>
+                    <div class="flex gap-2">
+                        <button type="submit" class="rounded bg-slate-900 px-3 py-1 text-sm text-white hover:bg-slate-700">Speichern</button>
+                    </div>
+                </form>
+
+                <hr class="border-slate-200">
+                <h3 class="text-sm font-semibold">Eigene Glossar-Seite je Markt</h3>
+                {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+                <form method="post" action="{{ path('settings_term_glossary', {tenant: tenant}) }}" class="grid gap-2">
+                    <input type="hidden" name="_token" value="{{ token }}">
+                    <input type="hidden" name="term" value="{{ t.term }}">
+                    <div class="grid gap-2 md:grid-cols-2">
+                        {% for locale in locales %}
+                            <label class="grid gap-1 text-sm"><span>{{ locale }}</span>
+                                <input type="url" name="url_{{ locale|replace({'-': '_'}) }}" value="{{ t.glossary_urls[locale]|default('') }}" class="{{ input }}"></label>
+                        {% endfor %}
+                    </div>
+                    <div><button type="submit" class="rounded border border-slate-300 px-3 py-1 text-sm hover:bg-slate-100">Glossar-URLs speichern</button></div>
+                </form>
+
+                <hr class="border-slate-200">
+                <h3 class="text-sm font-semibold">Wikidata-Zuordnung (sameAs)</h3>
+                {% if t.wikidata_id %}
+                    <p class="text-sm">
+                        <span class="rounded bg-emerald-100 px-1.5 text-xs text-emerald-900">Verknüpft</span>
+                        {# Link is built from a checked Q-ID. #}
+                        {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+                        <a href="https://www.wikidata.org/wiki/{{ t.wikidata_id }}" target="_blank" rel="noopener" class="underline">{{ t.wikidata_label ?: t.wikidata_id }} ({{ t.wikidata_id }})</a>
+                        {% if t.gnd_id %}· GND <code>{{ t.gnd_id }}</code>{% endif %}
+                        {% if t.wikipedia_url|is_http_url %}
+                            {# Scheme is checked by is_http_url above. #}
+                            {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+                            · <a href="{{ t.wikipedia_url }}" target="_blank" rel="noopener" class="underline">Wikipedia</a>
+                        {% endif %}
+                        {% if t.wikidata_label_en %}· EN: {{ t.wikidata_label_en }}{% endif %}
+                        {% if t.wikipedia_url_en|is_http_url %}
+                            {# Scheme is checked by is_http_url above. #}
+                            {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+                            · <a href="{{ t.wikipedia_url_en }}" target="_blank" rel="noopener" class="underline">Wikipedia (EN)</a>
+                        {% endif %}
+                    </p>
+                    {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+                    <form method="post" action="{{ path('settings_term_wikidata_clear', {tenant: tenant}) }}" data-confirm="Wikidata-Zuordnung wirklich entfernen?" onsubmit="return confirm(this.dataset.confirm)">
+                        <input type="hidden" name="_token" value="{{ token }}">
+                        <input type="hidden" name="term" value="{{ t.term }}">
+                        <button type="submit" class="rounded border border-slate-300 px-3 py-1 text-sm hover:bg-slate-100">Zuordnung entfernen</button>
+                    </form>
+                {% else %}
+                    {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+                    <form method="get" action="{{ path('settings_terms') }}" class="flex flex-wrap gap-2">
+                        <input type="hidden" name="tenant" value="{{ tenant }}">
+                        <input type="hidden" name="wikidata_term" value="{{ t.term }}">
+                        <input type="text" name="wikidata_query" value="{{ search_term == t.term ? search_query : t.term }}" class="{{ input }} min-w-64 flex-1">
+                        <button type="submit" class="rounded border border-slate-300 px-3 py-1 text-sm hover:bg-slate-100">Wikidata durchsuchen</button>
+                    </form>
+                    {% if search_term == t.term %}
+                        {% if search_error %}
+                            <p class="rounded border border-red-200 bg-red-50 p-2 text-sm text-red-800">{{ search_error }}</p>
+                        {% elseif search_results %}
+                            <ul class="grid gap-2">
+                                {% for r in search_results %}
+                                    <li class="rounded border border-slate-200 p-2 text-sm">
+                                        <div class="flex justify-between"><strong>{{ r.label }}</strong><code>{{ r.id }}</code></div>
+                                        <div class="text-slate-500">{{ r.description ?: '(keine Beschreibung)' }}</div>
+                                        <div class="mt-1 flex gap-2">
+                                            {# Link is built from a checked Q-ID. #}
+                                            {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+                                            <a href="{{ r.url }}" target="_blank" rel="noopener" class="rounded border border-slate-300 px-2 py-0.5 hover:bg-slate-100">Wikidata-Seite ↗</a>
+                                            {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+                                            <a href="{{ path('settings_term_wikidata_confirm', {tenant: tenant, term: t.term, qid: r.id}) }}" class="rounded border border-emerald-300 px-2 py-0.5 text-emerald-900 hover:bg-emerald-50">Diesen Treffer prüfen →</a>
+                                        </div>
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                        {% else %}
+                            <p class="rounded border border-amber-200 bg-amber-50 p-2 text-sm">Keine Treffer für „{{ search_query }}“.</p>
+                        {% endif %}
+                    {% endif %}
+                {% endif %}
+
+                <hr class="border-slate-200">
+                {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+                <form method="post" action="{{ path('settings_term_delete', {tenant: tenant}) }}" data-confirm="Begriff wirklich entfernen?" onsubmit="return confirm(this.dataset.confirm)">
+                    <input type="hidden" name="_token" value="{{ token }}">
+                    <input type="hidden" name="term" value="{{ t.term }}">
+                    <button type="submit" class="rounded border border-red-300 px-3 py-1 text-sm text-red-800 hover:bg-red-50">Begriff entfernen</button>
+                </form>
+            </div>
+        </section>
+    {% endfor %}
+
+    <section class="mb-4 rounded border border-slate-200 bg-white">
+        <header class="border-b border-slate-200 px-3 py-2 font-semibold">Neuen Begriff anlegen</header>
+        {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+        <form method="post" action="{{ path('settings_term_save', {tenant: tenant}) }}" class="grid gap-2 p-3">
+            <input type="hidden" name="_token" value="{{ token }}">
+            <label class="grid gap-1 text-sm font-semibold"><span>Begriff</span><input type="text" name="term" required maxlength="200" placeholder="z. B. Narbenstahl" class="{{ input }}"></label>
+            <label class="grid gap-1 text-sm font-semibold"><span>Kontext</span><textarea name="context" rows="3" required class="{{ input }}"></textarea></label>
+            <label class="grid gap-1 text-sm font-semibold"><span>Synonyme <span class="font-normal text-slate-500">(optional, eins pro Zeile)</span></span><textarea name="synonyms" rows="2" class="{{ input }} font-mono"></textarea></label>
+            <label class="grid gap-1 text-sm font-semibold"><span>Fakten <span class="font-normal text-slate-500">(optional, kann später über Wikidata vorbefüllt werden)</span></span><textarea name="facts" rows="3" class="{{ input }}"></textarea></label>
+            <div class="grid gap-2 md:grid-cols-2">
+                <label class="grid gap-1 text-sm font-semibold"><span>Quelle (URL)</span><input type="url" name="source_url" class="{{ input }}"></label>
+                <label class="grid gap-1 text-sm font-semibold"><span>Quelle (Bezeichnung)</span><input type="text" name="source_label" class="{{ input }}"></label>
+            </div>
+            <div><button type="submit" class="rounded bg-emerald-700 px-3 py-1 text-sm text-white hover:bg-emerald-800">Anlegen</button></div>
+        </form>
+    </section>
+
+    <p class="text-xs text-slate-500"><strong>Begriffs-Kontext:</strong> Klärt mehrdeutige Fachbegriffe (z. B. „Stahlhaut“ als Material oder Anatomie). Agent 2 gleicht die Keywords einer Aufgabe mit dem Begriff und seinen Synonymen ab, Agent 3 bekommt den Kontext als Anweisung. Die Wikidata-Zuordnung ist reine Zusatzinformation für <code>sameAs</code> und entsteht nie automatisch: Jeder Treffer muss erst über „Diesen Treffer prüfen“ bestätigt werden.</p>
+{% endblock %}

@@ -1,0 +1,86 @@
+{% extends 'layout.html.twig' %}
+
+{% macro panel(title, chart, hint) %}
+    <section class="rounded border border-slate-200 bg-white p-4">
+        <h2 class="mb-1 text-sm font-semibold">{{ title }}</h2>
+        {% if hint %}<p class="mb-1 text-xs text-slate-500">{{ hint }}</p>{% endif %}
+        {% if chart is null %}
+            <p class="py-8 text-center text-sm text-slate-500">Keine Daten im Zeitraum.</p>
+        {% else %}
+            <div style="height: 260px">{{ render_chart(chart) }}</div>
+        {% endif %}
+    </section>
+{% endmacro %}
+{% import _self as ui %}
+
+{% block title %}Google Ads{% endblock %}
+
+{% block content %}
+    <h1 class="mb-1 text-xl font-semibold">Google Ads</h1>
+    <p class="mb-3 text-sm text-slate-500">Kosten, Klicks und Conversions, {{ period.label }}. „all“ sind Kampagnen ohne eindeutige Standortausrichtung.</p>
+
+    {{ ui.panel('Kosten je Markt', cost, 'Alle Märkte, unabhängig von der Auswahl unten.') }}
+
+    <h2 class="mb-2 mt-6 text-lg font-semibold">Verlauf je Markt</h2>
+    <div class="mb-3 flex flex-wrap items-center gap-2">
+        {% for c in channels %}
+            {# URL comes from the router, no user input. #}
+            {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+            <a href="{{ path('ads', {tenant: active_tenant(), sales_channel: c}|merge(period.query)) }}" class="rounded px-2 py-1 text-sm {{ c == channel ? 'bg-slate-200 font-medium' : 'text-slate-600 hover:bg-slate-100' }}">{{ c }}</a>
+        {% endfor %}
+    </div>
+
+    {% include 'chart/_period.html.twig' %}
+    <div class="grid gap-4 lg:grid-cols-2">
+        {{ ui.panel('Klicks und Conversions', performance, 'Rechte Achse: Conversions.') }}
+        {{ ui.panel('Kosten pro Conversion (CPA)', cpa, 'An Tagen ohne Conversion bleibt der Wert leer.') }}
+    </div>
+
+    <h2 class="mb-2 mt-6 text-lg font-semibold">Top-Kampagnen nach Kosten</h2>
+    <div class="overflow-x-auto rounded border border-slate-200 bg-white">
+        <table class="w-full text-left text-sm">
+            <thead class="border-b border-slate-200 bg-slate-50 text-xs text-slate-500">
+                <tr><th class="px-3 py-2">Kampagne</th><th class="px-3 py-2">Markt</th><th class="px-3 py-2">Status</th><th class="px-3 py-2 text-right">Kosten</th><th class="px-3 py-2 text-right">Klicks</th><th class="px-3 py-2 text-right">Conversions</th><th class="px-3 py-2 text-right">CPA</th></tr>
+            </thead>
+            <tbody>
+                {% for c in campaigns %}
+                    <tr class="border-b border-slate-100 last:border-0">
+                        <td class="max-w-xs truncate px-3 py-1.5" title="{{ c.name }}">{{ c.name }}</td>
+                        <td class="px-3 py-1.5">{{ c.channel }}</td>
+                        <td class="px-3 py-1.5">{{ c.status }}</td>
+                        <td class="px-3 py-1.5 text-right">{{ c.cost|number_format(2, ',', '.') }} €</td>
+                        <td class="px-3 py-1.5 text-right">{{ c.clicks|number_format(0, ',', '.') }}</td>
+                        <td class="px-3 py-1.5 text-right">{{ c.conversions|number_format(1, ',', '.') }}</td>
+                        <td class="px-3 py-1.5 text-right">{{ c.cpa is null ? '–' : c.cpa|number_format(2, ',', '.') ~ ' €' }}</td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="7" class="px-3 py-4 text-center text-slate-500">Keine Kampagnen im Zeitraum.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <h2 class="mb-1 mt-6 text-lg font-semibold">Top-Keywords nach Kosten</h2>
+    <p class="mb-2 text-xs text-slate-500">Das Signal vergleicht bezahlte und organische Platzierung desselben Keywords.</p>
+    <div class="overflow-x-auto rounded border border-slate-200 bg-white">
+        <table class="w-full text-left text-sm">
+            <thead class="border-b border-slate-200 bg-slate-50 text-xs text-slate-500">
+                <tr><th class="px-3 py-2">Keyword</th><th class="px-3 py-2">Markt</th><th class="px-3 py-2 text-right">Kosten</th><th class="px-3 py-2 text-right">Klicks</th><th class="px-3 py-2 text-right">Conversions</th><th class="px-3 py-2">Signal</th></tr>
+            </thead>
+            <tbody>
+                {% for k in keywords %}
+                    <tr class="border-b border-slate-100 last:border-0">
+                        <td class="max-w-xs truncate px-3 py-1.5" title="{{ k.keyword }}">{{ k.keyword }}</td>
+                        <td class="px-3 py-1.5">{{ k.channel }}</td>
+                        <td class="px-3 py-1.5 text-right">{{ k.cost|number_format(2, ',', '.') }} €</td>
+                        <td class="px-3 py-1.5 text-right">{{ k.clicks|number_format(0, ',', '.') }}</td>
+                        <td class="px-3 py-1.5 text-right">{{ k.conversions|number_format(1, ',', '.') }}</td>
+                        <td class="px-3 py-1.5">{{ k.signal ?? '–' }}</td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="6" class="px-3 py-4 text-center text-slate-500">Keine Keywords im Zeitraum.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% endblock %}

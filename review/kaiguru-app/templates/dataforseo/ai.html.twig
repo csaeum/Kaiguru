@@ -1,0 +1,36 @@
+{% extends 'layout.html.twig' %}
+
+{% block title %}DataForSEO: KI{% endblock %}
+
+{% block content %}
+    {% set tenant = active_tenant() %}
+    <h1 class="mb-1 text-xl font-semibold">DataForSEO: KI-Sichtbarkeit</h1>
+    <p class="mb-3 text-sm text-slate-500">Keywords, bei denen die letzte wöchentliche Prüfung eine KI-Antwort gefunden hat, nach Suchvolumen. Geprüft wird nur Google AI Overview und nur die Top-Keywords nach Suchvolumen.</p>
+    {% include 'dataforseo/_nav.html.twig' with {route: 'dataforseo_ai'} %}
+
+    <div class="overflow-x-auto rounded border border-slate-200 bg-white">
+        <table class="w-full text-left text-sm">
+            <thead class="border-b border-slate-200 bg-slate-50 text-xs text-slate-500">
+                <tr><th class="px-3 py-2">Keyword</th><th class="px-3 py-2">Markt</th><th class="px-3 py-2 text-right">Suchvolumen</th><th class="px-3 py-2 text-right">Position</th><th class="px-3 py-2">Ergebnis</th><th class="px-3 py-2">Geprüft</th><th class="px-3 py-2"></th></tr>
+            </thead>
+            <tbody>
+                {% for k in keywords %}
+                    <tr class="border-b border-slate-100 last:border-0">
+                        <td class="max-w-xs truncate px-3 py-1.5" title="{{ k.keyword }}">{{ k.keyword }}</td>
+                        <td class="px-3 py-1.5">{{ k.sales_channel }}</td>
+                        <td class="px-3 py-1.5 text-right">{{ k.search_volume is null ? '–' : k.search_volume|number_format(0, ',', '.') }}</td>
+                        <td class="px-3 py-1.5 text-right">{{ k.position ?? '–' }}</td>
+                        <td class="px-3 py-1.5">{% include 'dataforseo/_ai_badges.html.twig' with {ai: k} only %}</td>
+                        <td class="px-3 py-1.5 text-xs">{{ k.date|date('d.m.Y') }}</td>
+                        <td class="px-3 py-1.5 text-xs">
+                            {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+                            <a class="text-brand hover:underline" href="{{ path('dataforseo_ai_detail', {tenant: tenant, keyword: k.keyword, sales_channel: k.sales_channel}) }}">Details</a>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="7" class="px-3 py-4 text-center text-slate-500">Noch keine KI-Daten.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% endblock %}

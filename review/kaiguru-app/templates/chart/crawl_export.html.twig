@@ -1,0 +1,65 @@
+{% extends 'layout.html.twig' %}
+
+{% block title %}Crawl-Export{% endblock %}
+
+{% block content %}
+    <h1 class="mb-1 text-xl font-semibold">Crawl-Export</h1>
+    <p class="mb-3 text-sm text-slate-500">Die Ergebnisse des wöchentlichen Screaming-Frog-Crawls als CSV zum Download (Excel, Semikolon als Trenner). Der Export ändert sich erst mit dem nächsten Crawl, der wirklich funktioniert hat. Schlägt ein Lauf für einen Markt fehl, bleibt der Export vom letzten erfolgreichen Lauf stehen.</p>
+
+    {% for m in markets %}
+        <section class="mb-4 rounded border border-slate-200 bg-white p-4">
+            <div class="mb-2 flex flex-wrap items-baseline gap-x-4 gap-y-1">
+                <h2 class="text-lg font-semibold">Markt {{ m.channel }}</h2>
+                {% if m.run and m.run.last_success_at %}
+                    <span class="text-sm text-slate-600">Stand: {{ m.run.last_success_at|date('d.m.Y H:i') }}</span>
+                {% else %}
+                    <span class="text-sm text-amber-700">Noch kein erfolgreicher Spider-Lauf</span>
+                {% endif %}
+                {% if m.counts.pages > 0 %}
+                    <span class="text-sm text-slate-500">
+                        {{ m.counts.pages|number_format(0, ',', '.') }} Seiten,
+                        {{ m.counts.pages_with_errors|number_format(0, ',', '.') }} mit Fehlern,
+                        {{ m.counts.pages_with_warnings|number_format(0, ',', '.') }} mit Warnungen,
+                        {{ m.counts.broken_links|number_format(0, ',', '.') }} kaputte externe Links
+                    </span>
+                {% endif %}
+            </div>
+
+            {% if m.failed %}
+                <p class="mb-3 rounded border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+                    Der letzte Versuch am {{ m.run.last_attempt_at|date('d.m.Y H:i') }} hat nicht funktioniert: {{ m.status_text }}{% if m.run.message %} ({{ m.run.message }}){% endif %}
+                    {% if m.counts.pages == 0 %}
+                        Die Seiten dieses Marktes sind leer, sie werden bei jedem Crawl ersetzt. Die Downloads gibt es wieder nach einem Crawl, der Seiten findet.
+                    {% elseif m.run.last_success_at %}
+                        Die Seitenfakten und Meldungen unten stammen vom {{ m.run.last_success_at|date('d.m.Y H:i') }}.
+                    {% else %}
+                        Für diesen Markt gibt es noch keine Meldungen aus dem Spider.
+                    {% endif %}
+                </p>
+            {% endif %}
+
+            {% if m.counts.pages > 0 %}
+                <ul class="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                    {% for kind, k in kinds %}
+                        <li class="rounded border border-slate-200 p-3">
+                            {# URL comes from the router, kind and market are fixed lists. #}
+                            {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+                            <a href="{{ path('crawl_export_download', {tenant: active_tenant(), sales_channel: m.channel, kind: kind}) }}" class="font-medium text-sky-700 hover:underline">{{ k.label }} (CSV)</a>
+                            <p class="mt-1 text-xs text-slate-500">{{ k.description }}</p>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="text-sm text-slate-500">Für diesen Markt liegen keine Crawl-Daten vor.</p>
+            {% endif %}
+        </section>
+    {% endfor %}
+
+    <p class="text-xs text-slate-500">
+        Welche Fehler wie oft vorkommen, zeigt die Seite
+        {# URL comes from the router, no user input. #}
+        {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+        <a href="{{ path('structured_data', {tenant: active_tenant()}) }}" class="text-sky-700 hover:underline">Strukturierte Daten</a>.
+        Warnungen zu empfohlenen Feldern (zum Beispiel <code>gtin</code> oder <code>aggregateRating</code>) sind keine Fehler und verhindern kein Rich Result.
+    </p>
+{% endblock %}

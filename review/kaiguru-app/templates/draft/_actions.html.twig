@@ -1,0 +1,21 @@
+{# Expects: task, main_draft, can_edit. Approve and reject sit in the tab bar. #}
+{% set tenant = active_tenant() %}
+{% set open_states = ['draft', 'in_qa', 'qa_failed'] %}
+{# Agent 4 marks a draft that passed QA as approved while the task waits in review. #}
+{% if can_edit and main_draft is not null and (main_draft.status in open_states or (main_draft.status == 'approved' and task.status == 'review')) %}
+    <div class="flex items-center gap-2 pb-1">
+        <form method="post" action="{{ path('draft_approve', {id: task.id, draftId: main_draft.id, tenant: tenant}) }}" onsubmit="return confirm('Entwurf freigeben? Das startet die Veröffentlichung und schreibt in den Shop.')">
+            <input type="hidden" name="_token" value="{{ csrf_token('task-action') }}">
+            <button type="submit" class="rounded bg-green-700 px-3 py-1 text-sm font-medium text-white hover:bg-green-800">Freigeben</button>
+        </form>
+        <details class="relative">
+            <summary class="cursor-pointer rounded border border-red-400 px-3 py-1 text-sm text-red-700">Ablehnen</summary>
+            <form method="post" action="{{ path('draft_reject', {id: task.id, draftId: main_draft.id, tenant: tenant}) }}" class="absolute right-0 z-10 mt-1 grid w-72 gap-2 rounded border border-slate-200 bg-white p-3 text-sm shadow-lg">
+                <input type="hidden" name="_token" value="{{ csrf_token('task-action') }}">
+                <textarea name="rejection_reason" rows="2" required placeholder="Ablehnungsgrund" aria-label="Ablehnungsgrund" class="rounded border border-slate-300 px-2 py-1"></textarea>
+                <button type="submit" class="justify-self-start rounded bg-red-700 px-3 py-1 text-white hover:bg-red-800">Ablehnung bestätigen</button>
+                <span class="text-xs text-slate-500">Die Aufgabe geht zurück auf Erstellen und der Text wird neu geschrieben.</span>
+            </form>
+        </details>
+    </div>
+{% endif %}

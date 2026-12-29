@@ -1,0 +1,5 @@
+# Images that are built only on the target system and never uploaded to the registry (#486).
+# Same format as images.txt. deploy/rollout.sh builds them from the checked-out tag, the CI only
+# proves that they still build. The spider of the sitecrawl image is not allowed in the registry
+# (EULA 3.3 of Screaming Frog).
+sitecrawl-pipeline pipelines/sitecrawl pipelines/_shared

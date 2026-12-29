@@ -1,0 +1,41 @@
+{% extends 'layout.html.twig' %}
+
+{% block title %}Wirkung{% endblock %}
+
+{% block content %}
+    <h1 class="mb-1 text-xl font-semibold">Wirkung</h1>
+    <p class="mb-3 text-sm text-slate-500">
+        Vorher und nachher der veröffentlichten Optimierungen.
+        Von der Anlage bis zur Veröffentlichung vergehen im Mittel {{ average_days is null ? '–' : average_days|number_format(1, ',', '.') }} Tage.
+    </p>
+
+    <div class="mb-4 flex flex-wrap items-center gap-2 text-sm">
+        <span class="text-slate-500">Vergleichsfenster:</span>
+        {% for w in windows %}
+            {# URL comes from the router, no user input. #}
+            {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+            <a href="{{ path('impact', {tenant: active_tenant(), window: w}) }}" class="rounded px-2 py-1 {{ w == window ? 'bg-slate-200 font-medium' : 'text-slate-600 hover:bg-slate-100' }}">{{ w }} Tage</a>
+        {% endfor %}
+    </div>
+
+    <h2 class="mb-2 text-lg font-semibold">Beste Optimierungen</h2>
+    {% include 'chart/_impact_table.html.twig' with {rows: best, empty: 'Noch keine Optimierung mit abgeschlossenem Fenster und Positionsgewinn.'} only %}
+
+    <h2 class="mb-2 text-lg font-semibold">Ohne Wirkung</h2>
+    {% include 'chart/_impact_table.html.twig' with {rows: ineffective, empty: 'Keine abgeschlossene Optimierung ohne Positionsgewinn.'} only %}
+
+    <h2 class="mb-2 text-lg font-semibold">Alle Optimierungen (bis zu 100 neueste)</h2>
+    {% include 'chart/_impact_table.html.twig' with {rows: latest, empty: 'Noch keine veröffentlichte Optimierung.'} only %}
+
+    <h2 class="mb-2 text-lg font-semibold">Lange nicht optimiert</h2>
+    <ul class="rounded border border-slate-200 bg-white text-sm">
+        {% for p in stale %}
+            <li class="border-b border-slate-100 px-3 py-1.5">
+                {{ p.name ?: p.url }}
+                <span class="text-slate-500">{{ p.url }} · {{ p.optimized_on ? 'zuletzt ' ~ p.optimized_on|date('d.m.Y') : 'nie optimiert' }}</span>
+            </li>
+        {% else %}
+            <li class="px-3 py-4 text-center text-slate-500">Alle aktiven Seiten wurden in den letzten sechs Monaten optimiert.</li>
+        {% endfor %}
+    </ul>
+{% endblock %}

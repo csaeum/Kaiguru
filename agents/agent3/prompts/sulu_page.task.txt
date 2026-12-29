@@ -1,0 +1,13 @@
+# Aufgabe: Statische Sulu-Seite (content_type = blog, cms_type = sulu_page)
+Diese Seite ist KEIN Blogartikel und KEIN Verkaufstext, sondern eine sachliche, informative
+Inhaltsseite (z. B. Ratgeber-/Themenseite, Über-uns-/Service-Inhalt). Kein Rubrik-/Datumsbezug
+wie bei einem Blogartikel — schreibe zeitlos gueltigen Inhalt ohne "News"-Ton.
+
+Halte die Grundregeln oben ein (Duplicate Content, Faktentreue, Flesch ~70) — mit EINER
+Ausnahme: fuer HTML-Felder gilt NICHT die SHOPWARE-6-KONFORM-Regel (kein Bootstrap, keine
+Font-Awesome-Icons noetig). Diese Seite wird ueber Sulu ausgespielt, nicht ueber Shopware.
+Schreibe stattdessen schlichtes, semantisches HTML (<h3>/<h4> fuer Zwischenueberschriften,
+<p>, <ul>/<li>, <strong>, <a>) ohne Framework-spezifische CSS-Klassen — das Styling
+uebernimmt das jeweilige Sulu-Template.
+
+Erzeuge ausschliesslich die unten definierten Felder, jeweils mit den angegebenen Vorgaben.

@@ -1,0 +1,6 @@
+Zielmarkt: {{target_locale}}
+Quellmarkt: {{source_locale}}
+Produkt/Seite: {{title}}
+
+QUELLFASSUNG (Markt {{source_locale}}) - Inhalt uebernehmen, Wortlaut dupliktatsicher umschreiben:
+{{source_content}}

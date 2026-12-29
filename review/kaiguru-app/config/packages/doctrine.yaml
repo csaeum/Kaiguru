@@ -1,0 +1,25 @@
+# DBAL only. The schema belongs to core/init/*.sql, this app never creates or migrates tables.
+doctrine:
+    dbal:
+        profiling_collect_backtrace: '%kernel.debug%'
+
+when@dev: &url
+    doctrine:
+        dbal:
+            url: '%env(resolve:DATABASE_URL)%'
+
+when@test: *url
+
+# Kaiguru: single values instead of a URL, because the password contains characters that would
+# have to be URL-encoded (see review/docker-compose.yml). Doctrine allows no password next to url.
+when@prod:
+    doctrine:
+        dbal:
+            driver: pdo_pgsql
+            server_version: '18'
+            charset: utf8
+            host: '%env(DATABASE_HOST)%'
+            port: '%env(int:DATABASE_PORT)%'
+            dbname: '%env(DATABASE_NAME)%'
+            user: '%env(DATABASE_USER)%'
+            password: '%env(DATABASE_PASSWORD)%'

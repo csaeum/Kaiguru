@@ -1,0 +1,10 @@
+{% extends 'base.html.twig' %}
+
+{% block body %}
+    <main class="mx-auto max-w-xl px-4 py-24 text-center">
+        <h1 class="text-3xl font-semibold">Kaiguru</h1>
+        {# URL comes from the router, no user input. #}
+        {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+        <a href="{{ path('login') }}" class="mt-8 inline-block rounded-md bg-slate-900 px-5 py-3 font-medium text-white hover:bg-slate-700">Mit Zitadel anmelden</a>
+    </main>
+{% endblock %}

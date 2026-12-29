@@ -1,0 +1,10 @@
+{# Tab strip of the DataForSEO list pages. Needs `route`. #}
+{% set tenant = active_tenant() %}
+{% set tabs = {dataforseo: 'Diagramme', dataforseo_keywords: 'Keywords', dataforseo_ai: 'KI', dataforseo_gaps: 'Lücken', dataforseo_backlinks: 'Backlinks', dataforseo_lost: 'Verlorene Links', dataforseo_ideas: 'Ideen', dataforseo_costs: 'Kosten'} %}
+<div class="mb-3 flex flex-wrap items-center gap-1 text-sm">
+    {% for r, label in tabs %}
+        {# URL comes from the router, no user input. #}
+        {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+        <a href="{{ path(r, {tenant: tenant}) }}" class="rounded px-3 py-1 {{ r == route ? 'bg-slate-900 text-white' : 'border border-slate-300 text-slate-700 hover:bg-slate-100' }}">{{ label }}</a>
+    {% endfor %}
+</div>

@@ -1,0 +1,19 @@
+{# Tab strip of the settings pages. An entry without a route is not ported yet and shown greyed out. #}
+{% set tabs = [
+    {key: 'markets', label: 'Markt-Profile', route: 'settings_markets'},
+    {key: 'prompts', label: 'Prompt-Texte', route: 'settings_prompts'},
+    {key: 'crawl', label: 'Crawl-Selektoren', route: 'settings_crawl_selectors'},
+    {key: 'terms', label: 'Begriffs-Kontext', route: 'settings_terms'},
+    {key: 'dataforseo', label: 'DataForSEO', route: 'settings_dataforseo'},
+] %}
+<nav class="flex flex-wrap items-center gap-1 text-sm" aria-label="Einstellungen">
+    {% for t in tabs %}
+        {% if t.route %}
+            {# URL comes from the router, no user input. #}
+            {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+            <a href="{{ path(t.route, {tenant: active_tenant()}) }}" class="rounded px-3 py-1 {{ t.key == active_tab ? 'bg-slate-900 text-white' : 'border border-slate-300 text-slate-700 hover:bg-slate-100' }}">{{ t.label }}</a>
+        {% else %}
+            <span class="cursor-not-allowed rounded border border-dashed border-slate-300 px-3 py-1 text-slate-400" title="Wird noch aus dem alten cf-review übernommen">{{ t.label }}</span>
+        {% endif %}
+    {% endfor %}
+</nav>

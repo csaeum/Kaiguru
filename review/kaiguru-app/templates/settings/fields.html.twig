@@ -1,0 +1,133 @@
+{% extends 'layout.html.twig' %}
+
+{% block title %}Feldsteuerung{% endblock %}
+
+{% block content %}
+    {% set tenant = active_tenant() %}
+    {% set token = csrf_token('field-control') %}
+    {% set kinds = {native: 'bg-blue-100 text-blue-900', customfield: 'bg-slate-200 text-slate-800', customfield_faq: 'bg-amber-100 text-amber-900', editor_slot: 'bg-sky-100 text-sky-900'} %}
+    <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <h1 class="text-xl font-semibold">Feldsteuerung</h1>
+        <div class="flex flex-wrap items-center gap-2 text-sm">
+            <span class="text-slate-500">Erlebniswelt:</span>
+            {# URL comes from the router, no user input. #}
+            {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+            <a href="{{ path('field_control', {tenant: tenant}) }}" class="rounded px-2 py-1 {{ active_ew == '' ? 'bg-slate-900 text-white' : 'border border-slate-300 text-slate-700 hover:bg-slate-100' }}">Alle</a>
+            {% for ew in erlebniswelten %}
+                {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+                <a href="{{ path('field_control', {tenant: tenant, ew: ew}) }}" class="rounded px-2 py-1 {{ active_ew == ew ? 'bg-slate-900 text-white' : 'border border-slate-300 text-slate-700 hover:bg-slate-100' }}">{{ ew }}</a>
+            {% endfor %}
+        </div>
+    </div>
+    <p class="mb-3 text-sm text-slate-500">Ein Feld mit Haken wird von Agent 3 erzeugt und von Agent 5 in den Shop geschrieben. Die Anweisung steuert, was Agent 3 für dieses Feld erzeugt. Felder, die die Sperrliste trifft, werden hier nicht einzeln aufgeführt und lassen sich nur dort freigeben.</p>
+
+    {% if grouped is empty %}
+        <p class="mb-3 rounded border border-sky-200 bg-sky-50 p-3 text-sm">Noch keine Felder erkannt. Auf einer Shopware-Aufgabe die Felder erkennen lassen.</p>
+    {% endif %}
+
+    {% for ew, fields in grouped %}
+        {% set shown = fields|filter(f => not f.protected) %}
+        <section class="mb-4 rounded border border-slate-200 bg-white">
+            <header class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-3 py-2">
+                <h2 class="font-semibold">{{ ew }}</h2>
+                <div class="flex gap-2 text-xs">
+                    <span class="rounded bg-green-100 px-2 py-0.5 text-green-900">{{ fields|filter(f => f.active)|length }} aktiv</span>
+                    <span class="rounded bg-red-100 px-2 py-0.5 text-red-900" title="Durch die Sperrliste gesperrt, hier ausgeblendet">{{ fields|filter(f => f.protected)|length }} gesperrt</span>
+                    <span class="rounded bg-slate-200 px-2 py-0.5">{{ fields|length }} gesamt</span>
+                </div>
+            </header>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm">
+                    <thead class="bg-slate-50 text-xs text-slate-500">
+                        <tr><th class="w-12 p-2">Aktiv</th><th class="p-2">Feld</th><th class="p-2">Shopware-Ziel</th><th class="p-2">Typ</th><th class="p-2">Anweisung</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for f in shown %}
+                            <tr id="field-{{ f.id }}" class="border-t border-slate-100 align-top {{ f.active ? '' : 'bg-slate-50 text-slate-500' }}">
+                                <td class="p-2 text-center">
+                                    {# URL comes from the router, no user input. #}
+                                    {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+                                    <form method="post" action="{{ path('field_toggle', {id: f.id, tenant: tenant}) }}">
+                                        <input type="hidden" name="_token" value="{{ token }}">
+                                        <input type="hidden" name="active" value="{{ f.active ? '' : '1' }}">
+                                        <input type="hidden" name="ew" value="{{ active_ew }}">
+                                        <button type="submit" class="size-7 rounded border {{ f.active ? 'border-green-600 bg-green-600 text-white' : 'border-slate-300 hover:bg-slate-100' }}" title="{{ f.active ? 'Deaktivieren' : 'Aktivieren' }}" aria-label="{{ f.active ? 'Deaktivieren' : 'Aktivieren' }}: {{ f.field_key }}">{{ f.active ? '✓' : '○' }}</button>
+                                    </form>
+                                </td>
+                                <td class="p-2">
+                                    <code class="text-xs">{{ f.field_key }}</code>
+                                    {% if f.auto_discovered %}<span class="ml-1 rounded bg-sky-100 px-1 text-[10px] text-sky-900" title="Per Felderkennung gefunden">auto</span>{% endif %}
+                                    {% if f.label %}<br><span class="text-xs text-slate-500">{{ f.label }}</span>{% endif %}
+                                </td>
+                                <td class="p-2"><code class="text-xs text-slate-500">{{ f.shopware_target ?: '–' }}</code></td>
+                                <td class="p-2"><span class="rounded px-1.5 py-0.5 text-xs {{ kinds[f.target_kind] ?? 'bg-slate-100 text-slate-700' }}">{{ f.target_kind ?: '–' }}</span></td>
+                                <td class="p-2">
+                                    {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+                                    <form method="post" action="{{ path('field_instruction', {id: f.id, tenant: tenant, ew: active_ew}) }}" class="flex items-start gap-1">
+                                        <input type="hidden" name="_token" value="{{ token }}">
+                                        <textarea name="instruction" rows="2" aria-label="Anweisung für {{ f.field_key }}" class="min-w-56 grow rounded border border-slate-300 px-2 py-1 text-xs">{{ f.instruction }}</textarea>
+                                        <button type="submit" class="rounded border border-slate-300 px-2 py-1 text-xs hover:bg-slate-100">Speichern</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    {% endfor %}
+
+    <section id="blocklist" class="rounded border border-slate-200 bg-white">
+        <header class="flex items-center justify-between border-b border-slate-200 px-3 py-2">
+            <h2 class="font-semibold">Globale Sperrliste</h2>
+            <span class="rounded bg-slate-200 px-2 py-0.5 text-xs">{{ blocklist|length }} Einträge</span>
+        </header>
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+                <thead class="bg-slate-50 text-xs text-slate-500">
+                    <tr><th class="p-2">Muster</th><th class="p-2">Gilt für</th><th class="p-2">Begründung</th><th class="p-2">Sperre</th><th class="p-2"></th></tr>
+                </thead>
+                <tbody>
+                    {% for b in blocklist %}
+                        <tr class="border-t border-slate-100 {{ b.active ? '' : 'bg-slate-50 text-slate-500' }}">
+                            <td class="p-2"><code>{{ b.pattern }}</code></td>
+                            <td class="p-2"><span class="rounded border border-slate-200 px-1.5 py-0.5 text-xs">{{ b.match_on }}</span></td>
+                            <td class="p-2 text-xs text-slate-500">{{ b.reason ?: '–' }}</td>
+                            <td class="p-2">
+                                {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+                                <form method="post" action="{{ path('blocklist_toggle', {id: b.id, tenant: tenant}) }}">
+                                    <input type="hidden" name="_token" value="{{ token }}">
+                                    <input type="hidden" name="active" value="{{ b.active ? '' : '1' }}">
+                                    <button type="submit" class="rounded border px-2 py-1 text-xs {{ b.active ? 'border-red-600 bg-red-600 text-white' : 'border-slate-300 hover:bg-slate-100' }}" title="{{ b.active ? 'Sperre ist aktiv, klicken zum Deaktivieren' : 'Sperre ist deaktiviert, klicken zum Aktivieren' }}">{{ b.active ? 'Aktiv gesperrt' : 'Deaktiviert' }}</button>
+                                </form>
+                            </td>
+                            <td class="p-2 text-right">
+                                {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+                                <form method="post" action="{{ path('blocklist_delete', {id: b.id, tenant: tenant}) }}" onsubmit="return confirm('Eintrag wirklich löschen?')">
+                                    <input type="hidden" name="_token" value="{{ token }}">
+                                    <button type="submit" class="rounded border border-slate-300 px-2 py-1 text-xs text-red-700 hover:bg-red-50" aria-label="Eintrag {{ b.pattern }} löschen">Löschen</button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <footer class="border-t border-slate-200 p-3">
+            {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+            <form method="post" action="{{ path('blocklist_add', {tenant: tenant}) }}" class="flex flex-wrap items-end gap-2 text-sm">
+                <input type="hidden" name="_token" value="{{ token }}">
+                <label class="grid gap-1 text-xs text-slate-500">Muster<input type="text" name="pattern" required placeholder="z. B. %gpsr% oder %mollie%" class="w-52 rounded border border-slate-300 px-2 py-1 text-sm text-slate-900"></label>
+                <label class="grid gap-1 text-xs text-slate-500">Gilt für
+                    <select name="match_on" class="rounded border border-slate-300 px-2 py-1 text-sm text-slate-900">
+                        <option value="field_key">field_key (Feldname)</option>
+                        <option value="type">type (Feldtyp)</option>
+                    </select>
+                </label>
+                <label class="grid gap-1 text-xs text-slate-500">Begründung<input type="text" name="reason" placeholder="optional" class="w-52 rounded border border-slate-300 px-2 py-1 text-sm text-slate-900"></label>
+                <button type="submit" class="rounded bg-slate-900 px-3 py-1 text-white hover:bg-slate-700">Eintrag hinzufügen</button>
+            </form>
+            <p class="mt-2 text-xs text-slate-500">Muster mit <code>%</code> als Platzhalter: <code>%gpsr%</code> sperrt alle Felder, die „gpsr“ enthalten. Vorhandene Felder, die das Muster trifft, werden sofort gesperrt und ausgeschaltet. Eine Sperre nach Feldtyp und das Aufheben einer Sperre wirken erst bei der nächsten Felderkennung.</p>
+        </footer>
+    </section>
+{% endblock %}

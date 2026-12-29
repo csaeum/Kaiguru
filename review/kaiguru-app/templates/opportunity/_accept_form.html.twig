@@ -1,0 +1,50 @@
+{# Task form for one opportunity group, shared by the list and the detail page. Needs: opp, cms_types, locales, tab. #}
+{% set is_gap = 'competitor_keyword_gap' in opp.opportunity_types %}
+{% set guessed_cms_type = opp.url|guess_cms_type %}
+<form method="post" action="{{ path('opportunity_accept', {id: opp.opp_ids|first, tenant: active_tenant()}) }}" class="mt-3 grid max-w-xl gap-3">
+    <input type="hidden" name="_token" value="{{ csrf_token('opportunity-accept') }}">
+    <input type="hidden" name="gruppe" value="{{ tab }}">
+    {% if opp.opportunity_types|length > 1 %}
+        <p class="rounded border border-sky-200 bg-sky-50 p-2">Diese Aufgabe deckt {{ opp.opportunity_types|length }} Opportunity-Typen ab.</p>
+    {% endif %}
+    <label class="grid gap-1">Name / Seitenbezeichnung
+        <input type="text" name="title" required placeholder="z. B. Produktname oder Kategorie" class="rounded border border-slate-300 px-2 py-1">
+    </label>
+    <label class="grid gap-1">CMS-Typ
+        <select name="cms_type" required class="rounded border border-slate-300 bg-white px-2 py-1">
+            {% for value, label in cms_types %}
+                <option value="{{ value }}" {% if value == guessed_cms_type %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+    </label>
+    <div class="grid grid-cols-2 gap-3">
+        <label class="grid gap-1">Locale
+            <select name="locale" required class="rounded border border-slate-300 bg-white px-2 py-1">
+                {% for value in locales %}
+                    <option value="{{ value }}" {% if value == opp.locale %}selected{% endif %}>{{ value }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <label class="grid gap-1">Priorität
+            {% set selected_priority = opp.priority ?: 'medium' %}
+            <select name="priority" class="rounded border border-slate-300 bg-white px-2 py-1">
+                {% for value, label in {high: 'Hoch', medium: 'Mittel', low: 'Niedrig'} %}
+                    <option value="{{ value }}" {% if value == selected_priority %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </label>
+    </div>
+    {% if is_gap %}
+        <label class="grid gap-1">Eigene Ziel-URL
+            <input type="url" name="url" required placeholder="https://…" class="rounded border border-slate-300 px-2 py-1">
+            <small class="text-slate-500">Die URL oben gehört der Konkurrenz. Hier die eigene Zielseite eintragen, der Agent braucht sie.</small>
+        </label>
+    {% else %}
+        <label class="grid gap-1">Live-URL (optional)
+            <input type="url" name="url" value="{{ opp.url }}" class="rounded border border-slate-300 px-2 py-1">
+        </label>
+    {% endif %}
+    <label class="flex items-center gap-2"><input type="checkbox" name="create_social_posts" value="1"> Social-Posts erstellen</label>
+    <label class="flex items-center gap-2"><input type="checkbox" name="analyze_competitors" value="1"> Konkurrenten analysieren (kostet DataForSEO-Guthaben)</label>
+    <div><button type="submit" class="rounded bg-slate-900 px-3 py-1.5 font-medium text-white hover:bg-slate-700">Aufgabe anlegen</button></div>
+</form>

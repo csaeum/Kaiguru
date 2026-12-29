@@ -1,0 +1,60 @@
+{% extends 'layout.html.twig' %}
+
+{% block title %}Content-Cluster{% endblock %}
+
+{% block content %}
+    <h1 class="mb-1 text-xl font-semibold">Content-Cluster</h1>
+    <p class="mb-3 text-sm text-slate-500">Suchanfragen, für die mehrere URLs ranken: Seitentyp und Klicktiefe aus dem Screaming-Frog-Crawl, Impressionen und Position aus der Search Console, {{ period.label }}, Markt {{ channel }}. „nicht im Crawl“ sind URLs, die Google kennt, der Spider aber nicht erreicht hat.</p>
+
+    <div class="mb-3 flex flex-wrap items-center gap-2">
+        <span class="text-sm text-slate-500">Markt:</span>
+        {% for c in channels %}
+            {# URL comes from the router, no user input. #}
+            {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+            <a href="{{ path('content_cluster', {tenant: active_tenant(), sales_channel: c}|merge(period.query)) }}" class="rounded px-2 py-1 text-sm {{ c == channel ? 'bg-slate-200 font-medium' : 'text-slate-600 hover:bg-slate-100' }}">{{ c }}</a>
+        {% endfor %}
+    </div>
+
+    {% include 'chart/_period.html.twig' %}
+
+    {% for cluster in clusters %}
+        <section class="mb-4 rounded border border-slate-200 bg-white">
+            <header class="flex flex-wrap items-baseline justify-between gap-2 border-b border-slate-200 bg-slate-50 px-3 py-2">
+                <h2 class="text-sm font-semibold">{{ cluster.query }}</h2>
+                <p class="text-xs text-slate-500">
+                    {{ cluster.impressions|number_format(0, ',', '.') }} Impressionen,
+                    {% for type, count in cluster.types %}{{ type }} {{ count }}{{ not loop.last ? ', ' : '' }}{% endfor %}
+                </p>
+            </header>
+            <p class="px-3 pt-2 text-xs text-slate-600">{{ cluster.hint }}</p>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm">
+                    <thead class="text-xs text-slate-500">
+                        <tr>
+                            <th class="px-3 py-2">URL</th>
+                            <th class="px-3 py-2">Seitentyp</th>
+                            <th class="px-3 py-2 text-right">Klicktiefe</th>
+                            <th class="px-3 py-2 text-right">Impressionen</th>
+                            <th class="px-3 py-2 text-right">Klicks</th>
+                            <th class="px-3 py-2 text-right">Position</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for u in cluster.urls %}
+                            <tr class="border-t border-slate-100">
+                                <td class="max-w-md truncate px-3 py-1.5 text-slate-600" title="{{ u.url }}">{{ u.url }}</td>
+                                <td class="px-3 py-1.5">{{ u.page_type }}</td>
+                                <td class="px-3 py-1.5 text-right">{{ u.crawl_depth is null ? '–' : u.crawl_depth }}</td>
+                                <td class="px-3 py-1.5 text-right">{{ u.impressions|number_format(0, ',', '.') }}</td>
+                                <td class="px-3 py-1.5 text-right">{{ u.clicks|number_format(0, ',', '.') }}</td>
+                                <td class="px-3 py-1.5 text-right">{{ u.position|number_format(1, ',', '.') }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    {% else %}
+        <p class="rounded border border-slate-200 bg-white p-4 text-sm text-slate-500">Für diesen Markt und Zeitraum ranken keine Suchanfragen mit mehreren URLs.</p>
+    {% endfor %}
+{% endblock %}

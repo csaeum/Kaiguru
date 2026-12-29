@@ -1,0 +1,72 @@
+{% extends 'layout.html.twig' %}
+
+{% block title %}Keyword: {{ keyword }}{% endblock %}
+
+{% block content %}
+    {% set tenant = active_tenant() %}
+    {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+    <a href="{{ path('dataforseo_keywords', {tenant: tenant}) }}" class="text-sm text-slate-500 hover:underline">← zurück zu den Keywords</a>
+    <h1 class="mb-3 mt-1 text-xl font-semibold">{{ keyword }}</h1>
+
+    {% if cannibalization %}
+        <p class="mb-3 rounded border border-amber-200 bg-amber-50 p-3 text-sm">
+            Zu diesem Keyword gibt es offene Kannibalisierungs-Opportunities:
+            {% for c in cannibalization %}
+                {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+                <a class="text-brand hover:underline" href="{{ path('opportunity_detail', {tenant: tenant, id: c.id}) }}">{{ c.locale }}</a>{{ loop.last ? '' : ', ' }}
+            {% endfor %}
+        </p>
+    {% endif %}
+
+    <h2 class="mb-2 text-lg font-semibold">Unsere Treffer</h2>
+    <div class="mb-6 overflow-x-auto rounded border border-slate-200 bg-white">
+        <table class="w-full text-left text-sm">
+            <thead class="border-b border-slate-200 bg-slate-50 text-xs text-slate-500">
+                <tr><th class="px-3 py-2">Markt</th><th class="px-3 py-2 text-right">Position</th><th class="px-3 py-2">Trend</th><th class="px-3 py-2 text-right">Suchvolumen</th><th class="px-3 py-2 text-right">CPC</th><th class="px-3 py-2 text-right">Schwierigkeit</th><th class="px-3 py-2">URL</th><th class="px-3 py-2">KI</th></tr>
+            </thead>
+            <tbody>
+                {% for h in own_hits %}
+                    <tr class="border-b border-slate-100 last:border-0">
+                        <td class="px-3 py-1.5">{{ h.sales_channel }}</td>
+                        <td class="px-3 py-1.5 text-right">{{ h.position ?? '–' }}</td>
+                        <td class="px-3 py-1.5 text-xs">{% if h.is_new %}neu{% elseif h.is_up %}↑ von {{ h.previous_position }}{% elseif h.is_down %}↓ von {{ h.previous_position }}{% else %}–{% endif %}</td>
+                        <td class="px-3 py-1.5 text-right">{{ h.search_volume is null ? '–' : h.search_volume|number_format(0, ',', '.') }}</td>
+                        <td class="px-3 py-1.5 text-right">{{ h.cpc is null ? '–' : h.cpc|number_format(2, ',', '.') ~ ' €' }}</td>
+                        <td class="px-3 py-1.5 text-right">{{ h.keyword_difficulty ?? '–' }}</td>
+                        <td class="max-w-xs truncate px-3 py-1.5 text-xs" title="{{ h.url }}">{{ h.url ?? '–' }}</td>
+                        <td class="px-3 py-1.5">
+                            {% include 'dataforseo/_ai_badges.html.twig' with {ai: h.ai} only %}
+                            {% if h.ai is not null and h.ai.ai_overview_present %}
+                                {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+                                <a class="ml-1 text-xs text-brand hover:underline" href="{{ path('dataforseo_ai_detail', {tenant: tenant, keyword: keyword, sales_channel: h.sales_channel}) }}">Details</a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="8" class="px-3 py-4 text-center text-slate-500">Wir ranken in keinem Markt für dieses Keyword.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <h2 class="mb-2 text-lg font-semibold">Konkurrenz</h2>
+    {% for g in competitor_groups %}
+        <div class="mb-3 overflow-x-auto rounded border border-slate-200 bg-white">
+            <p class="border-b border-slate-200 bg-slate-50 px-3 py-2 text-sm font-medium">{{ g.competitor }} <span class="text-xs font-normal text-slate-500">{{ g.base_url }}</span></p>
+            <table class="w-full text-left text-sm">
+                <tbody>
+                    {% for h in g.hits %}
+                        <tr class="border-b border-slate-100 last:border-0">
+                            <td class="px-3 py-1.5">{{ h.sales_channel }}</td>
+                            <td class="px-3 py-1.5 text-right">Pos. {{ h.position ?? '–' }}</td>
+                            <td class="px-3 py-1.5 text-right">{{ h.search_volume is null ? '–' : h.search_volume|number_format(0, ',', '.') }}</td>
+                            <td class="max-w-md truncate px-3 py-1.5 text-xs" title="{{ h.url }}">{{ h.url ?? '–' }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <p class="text-sm text-slate-500">Kein hinterlegter Konkurrent rankt für dieses Keyword.</p>
+    {% endfor %}
+{% endblock %}

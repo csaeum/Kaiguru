@@ -1,0 +1,33 @@
+{% extends 'layout.html.twig' %}
+
+{% block title %}DataForSEO: Verlorene Links{% endblock %}
+
+{% block content %}
+    <h1 class="mb-1 text-xl font-semibold">DataForSEO: Verlorene Links</h1>
+    <p class="mb-3 text-sm text-slate-500">Weggefallene Backlinks der eigenen Domains, nach Autorität der verweisenden Domain. Rang und Spam-Score allein reichen zur Einordnung nicht: Viele dieser Domains sind Verzeichnisse mit hohem Rang, aber wertlos.</p>
+    {% include 'dataforseo/_nav.html.twig' with {route: 'dataforseo_lost'} %}
+
+    <div class="overflow-x-auto rounded border border-slate-200 bg-white">
+        <table class="w-full text-left text-sm">
+            <thead class="border-b border-slate-200 bg-slate-50 text-xs text-slate-500">
+                <tr><th class="px-3 py-2">Verweisende Domain</th><th class="px-3 py-2">Unsere Domain</th><th class="px-3 py-2">Ankertext</th><th class="px-3 py-2">dofollow</th><th class="px-3 py-2 text-right">Rang</th><th class="px-3 py-2 text-right">Spam-Score</th><th class="px-3 py-2">Zuletzt gesehen</th><th class="px-3 py-2">Linkseite</th></tr>
+            </thead>
+            <tbody>
+                {% for r in rows %}
+                    <tr class="border-b border-slate-100 last:border-0">
+                        <td class="px-3 py-1.5">{{ r.domain_from }}</td>
+                        <td class="px-3 py-1.5 text-xs">{{ r.domain }} ({{ r.sales_channel }})</td>
+                        <td class="max-w-xs truncate px-3 py-1.5 text-xs" title="{{ r.anchor }}">{{ r.anchor ?: '–' }}</td>
+                        <td class="px-3 py-1.5 text-xs">{{ r.dofollow ? 'ja' : 'nein' }}</td>
+                        <td class="px-3 py-1.5 text-right">{{ r.domain_from_rank ?? '–' }}</td>
+                        <td class="px-3 py-1.5 text-right">{{ r.backlink_spam_score ?? '–' }}</td>
+                        <td class="px-3 py-1.5 text-xs">{{ r.last_seen ? r.last_seen|date('d.m.Y') : '–' }}</td>
+                        <td class="max-w-xs truncate px-3 py-1.5 text-xs" title="{{ r.url_from }}">{{ r.url_from }}</td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="8" class="px-3 py-4 text-center text-slate-500">Keine verlorenen Links.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% endblock %}

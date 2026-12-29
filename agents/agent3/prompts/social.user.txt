@@ -1,0 +1,9 @@
+Locale/Markt: {{locale}}
+Seiten-URL: {{url}}
+Produkt/Seite: {{title}}
+Hauptkeyword: {{primary_keyword}}
+
+Hauptinhalt der Seite (Quelle — NICHT woertlich uebernehmen, nur als Basis):
+{{main_content}}
+
+{{custom_prompt}}

@@ -1,0 +1,35 @@
+{% extends 'layout.html.twig' %}
+
+{% block title %}Google Ads: Paid/Organik-Overlap{% endblock %}
+
+{% block content %}
+    <h1 class="mb-1 text-xl font-semibold">Paid/Organik-Overlap</h1>
+    <p class="mb-3 text-sm text-slate-500">Keywords, für die du bezahlst, gegen deine organische Position. „Organische Lücke“ heißt: Du zahlst, rankst aber organisch kaum, hier lohnt sich ein Inhalt. „Rankt organisch gut“ heißt: Du zahlst für Klicks, die du vielleicht ohnehin bekommst. Die Kosten gelten fest für die letzten 30 Tage.</p>
+    {% include 'ads/_filters.html.twig' with {route: 'ads_overlap', with_period: false} %}
+
+    <div class="overflow-x-auto rounded border border-slate-200 bg-white">
+        <table class="w-full text-left text-sm">
+            <thead class="border-b border-slate-200 bg-slate-50 text-xs text-slate-500">
+                <tr>
+                    <th class="px-3 py-2">Keyword</th><th class="px-3 py-2">Markt</th>
+                    <th class="px-3 py-2 text-right">Kosten (30 Tage)</th><th class="px-3 py-2 text-right">Klicks (30 Tage)</th>
+                    <th class="px-3 py-2 text-right">Organische Position</th><th class="px-3 py-2">Signal</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in rows %}
+                    <tr class="border-b border-slate-100 last:border-0">
+                        <td class="max-w-xs truncate px-3 py-1.5" title="{{ r.keyword }}">{{ r.keyword }}</td>
+                        <td class="px-3 py-1.5">{{ r.sales_channel }}</td>
+                        <td class="px-3 py-1.5 text-right">{{ r.paid_cost|number_format(2, ',', '.') }} €</td>
+                        <td class="px-3 py-1.5 text-right">{{ r.paid_clicks|number_format(0, ',', '.') }}</td>
+                        <td class="px-3 py-1.5 text-right">{{ r.organic_position is null ? '–' : r.organic_position|number_format(1, ',', '.') }}</td>
+                        <td class="px-3 py-1.5 text-xs">{{ r.signal ? (signal_labels[r.signal] ?? r.signal) : '–' }}</td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="6" class="px-3 py-4 text-center text-slate-500">Keine Daten.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% endblock %}

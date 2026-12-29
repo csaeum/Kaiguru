@@ -1,0 +1,100 @@
+{% extends 'layout.html.twig' %}
+
+{% block title %}Technisches SEO{% endblock %}
+
+{% block content %}
+    <h1 class="mb-1 text-xl font-semibold">Technisches SEO</h1>
+    <p class="mb-3 text-sm text-slate-500">
+        Verwaiste Seiten, kaputte externe Links und Filter-URLs aus dem Sitecrawl.
+        {% if orphans.crawled_at %}Letzter Crawl: {{ orphans.crawled_at|date('d.m.Y H:i') }}.{% endif %}
+    </p>
+
+    <div class="mb-3 flex flex-wrap items-center gap-2">
+        <span class="text-sm text-slate-500">Markt:</span>
+        {% for c in ['']|merge(channels) %}
+            {# URL comes from the router, no user input. #}
+            {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+            <a href="{{ path('technical_seo', {tenant: active_tenant(), sales_channel: c ?: null}|merge(period.query)) }}" class="rounded px-2 py-1 text-sm {{ c == channel ? 'bg-slate-200 font-medium' : 'text-slate-600 hover:bg-slate-100' }}">{{ c ?: 'alle' }}</a>
+        {% endfor %}
+    </div>
+    {% include 'chart/_period.html.twig' %}
+
+    <h2 class="mb-2 text-lg font-semibold">Verwaiste Seiten</h2>
+    <dl class="mb-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        {% for label, value in {
+            'Verwaist': orphans.orphans,
+            'Anteil an allen Seiten': orphans.pages ? (100 * orphans.orphans / orphans.pages)|number_format(1, ',', '.') ~ ' %' : '–',
+            'Wird Opportunity': orphans.actionable,
+            'Ohne Reaktion': orphans.unhandled,
+            'In Bearbeitung oder erledigt': orphans.in_progress,
+        } %}
+            <div class="rounded border border-slate-200 bg-white p-3">
+                <dt class="text-xs text-slate-500">{{ label }}</dt>
+                <dd class="text-xl font-semibold">{{ value }}</dd>
+            </div>
+        {% endfor %}
+    </dl>
+    {% if orphan_chart %}<div class="mb-3 rounded border border-slate-200 bg-white p-3" style="height: 260px">{{ render_chart(orphan_chart) }}</div>{% endif %}
+    <div class="mb-8 overflow-x-auto rounded border border-slate-200 bg-white">
+        <table class="w-full text-left text-sm">
+            <thead class="border-b border-slate-200 bg-slate-50 text-xs text-slate-500">
+                <tr><th class="px-3 py-2">Markt</th><th class="px-3 py-2">Seite</th><th class="px-3 py-2">Opportunity</th><th class="px-3 py-2">Aufgabe</th></tr>
+            </thead>
+            <tbody>
+                {% for p in orphan_pages %}
+                    <tr class="border-b border-slate-100">
+                        <td class="px-3 py-1.5">{{ p.channel }}</td>
+                        <td class="max-w-xl truncate px-3 py-1.5" title="{{ p.url }}">{{ p.url }}</td>
+                        <td class="px-3 py-1.5">{{ p.opportunity_status ?: '–' }}</td>
+                        <td class="px-3 py-1.5">
+                            {% if p.task_id and p.task_status %}
+                                {# URL comes from the router, no user input. #}
+                                {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+                                <a class="text-sky-700 underline" href="{{ path('task_detail', {id: p.task_id, tenant: active_tenant()}) }}">{{ p.task_status }}</a>
+                            {% else %}–{% endif %}
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="4" class="px-3 py-4 text-center text-slate-500">Keine verwaisten Seiten, die eine Opportunity ergeben.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% if orphan_pages|length == limit %}<p class="px-3 py-2 text-xs text-slate-500">Es werden die ersten {{ limit }} Zeilen gezeigt.</p>{% endif %}
+    </div>
+
+    <h2 class="mb-2 text-lg font-semibold">Kaputte externe Links</h2>
+    <p class="mb-2 text-sm text-slate-600">{{ broken.links }} Links auf {{ broken.targets }} Ziele von {{ broken.sources }} Seiten.</p>
+    {% if broken_chart %}<div class="mb-3 rounded border border-slate-200 bg-white p-3" style="height: 220px">{{ render_chart(broken_chart) }}</div>{% endif %}
+    <div class="mb-8 overflow-x-auto rounded border border-slate-200 bg-white">
+        <table class="w-full text-left text-sm">
+            <thead class="border-b border-slate-200 bg-slate-50 text-xs text-slate-500">
+                <tr><th class="px-3 py-2">Markt</th><th class="px-3 py-2">Quelle</th><th class="px-3 py-2">Ziel</th><th class="px-3 py-2 text-right">Status</th></tr>
+            </thead>
+            <tbody>
+                {% for l in broken_links %}
+                    <tr class="border-b border-slate-100">
+                        <td class="px-3 py-1.5">{{ l.channel }}</td>
+                        <td class="max-w-md truncate px-3 py-1.5" title="{{ l.source_url }}">{{ l.source_url }}</td>
+                        <td class="max-w-md truncate px-3 py-1.5" title="{{ l.target_url }}">{{ l.target_url }}</td>
+                        <td class="px-3 py-1.5 text-right">{{ l.target_status ?? 'keine Antwort' }}</td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="4" class="px-3 py-4 text-center text-slate-500">Keine kaputten externen Links.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% if broken_links|length == limit %}<p class="px-3 py-2 text-xs text-slate-500">Es werden die ersten {{ limit }} Zeilen gezeigt.</p>{% endif %}
+    </div>
+
+    <h2 class="mb-2 text-lg font-semibold">Filter- und Parameter-URLs</h2>
+    <p class="mb-2 text-sm text-slate-600">
+        {% if filter.date %}
+            Stand {{ filter.date|date('d.m.Y') }}: Die Search Console kennt {{ filter.gsc }} Filter-URLs
+            ({{ filter.gsc_total ? (100 * filter.gsc / filter.gsc_total)|number_format(2, ',', '.') : '0,00' }} % ihrer URLs),
+            {{ filter.also_crawled }} davon findet auch der eigene Sitecrawl.
+        {% else %}
+            Noch keine Daten.
+        {% endif %}
+    </p>
+    {% if filter_chart %}<div class="rounded border border-slate-200 bg-white p-3" style="height: 220px">{{ render_chart(filter_chart) }}</div>{% endif %}
+{% endblock %}

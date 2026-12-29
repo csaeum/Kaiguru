@@ -1,0 +1,293 @@
+services:
+  gsc-pipeline:
+    build:
+      context: ./gsc
+      additional_contexts:
+        shared: ./_shared
+    image: ${KAIGURU_IMAGE_REGISTRY:-ghcr.io/csaeum}/kaiguru-gsc-pipeline:${KAIGURU_IMAGE_TAG:?Set KAIGURU_IMAGE_TAG in .env}
+    container_name: v2-gsc-pipeline
+    restart: unless-stopped
+    command: ["tail", "-f", "/dev/null"]
+    environment:
+      DLT_DATA_DIR: /dlt-state
+      TENANT_CREDENTIALS_ENCRYPTION_KEY: ${TENANT_CREDENTIALS_ENCRYPTION_KEY}
+    volumes:
+      - ./gsc/.dlt:/app/.dlt:ro
+      - /mnt/docker/SEO-CF-v2/gsc-pipeline:/dlt-state
+    networks:
+      - v2-net
+    labels:
+      ofelia.enabled: "true"
+      ofelia.job-exec.gsc-daily.schedule: "0 0 6 * * *"
+      ofelia.job-exec.gsc-daily.command: "python gsc_daily.py"
+      # Issue #215: GSC data for AI features (scope=generativeAi), its own job so that a failure
+      # on one side does not turn the other red.
+      ofelia.job-exec.gsc-ai-daily.schedule: "0 15 6 * * *"
+      ofelia.job-exec.gsc-ai-daily.command: "python gsc_ai_daily.py"
+
+  bing-pipeline:
+    # Issue #412: Bing Webmaster Tools, bewusst non-dlt (siehe bing_webmaster.py-Docstring).
+    build:
+      context: ./bing
+      additional_contexts:
+        shared: ./_shared
+    image: ${KAIGURU_IMAGE_REGISTRY:-ghcr.io/csaeum}/kaiguru-bing-pipeline:${KAIGURU_IMAGE_TAG:?Set KAIGURU_IMAGE_TAG in .env}
+    container_name: v2-bing-pipeline
+    restart: unless-stopped
+    command: ["tail", "-f", "/dev/null"]
+    environment:
+      TENANT_CREDENTIALS_ENCRYPTION_KEY: ${TENANT_CREDENTIALS_ENCRYPTION_KEY}
+    volumes:
+      - ./bing/.dlt:/app/.dlt:ro
+    networks:
+      - v2-net
+    labels:
+      ofelia.enabled: "true"
+      ofelia.job-exec.bing-webmaster-daily.schedule: "0 30 6 * * *"
+      ofelia.job-exec.bing-webmaster-daily.command: "python bing_webmaster.py"
+
+  sitecrawl-pipeline:
+    build:
+      context: ./sitecrawl
+      additional_contexts:
+        shared: ./_shared
+    # Local name, not in the registry: the image contains the Screaming Frog spider and is built by
+    # deploy/rollout.sh from the release tag (deploy/images-local.txt, #486). Never pulled.
+    image: kaiguru-sitecrawl-pipeline:${KAIGURU_IMAGE_TAG:?Set KAIGURU_IMAGE_TAG in .env}
+    pull_policy: never
+    container_name: v2-sitecrawl-pipeline
+    restart: unless-stopped
+    command: ["tail", "-f", "/dev/null"]
+    environment:
+      DLT_DATA_DIR: /dlt-state
+      TENANT_CREDENTIALS_ENCRYPTION_KEY: ${TENANT_CREDENTIALS_ENCRYPTION_KEY}
+      # Screaming Frog (Issue #455): Lizenz nur zur Laufzeit, nie im Image
+      SCREAMINGFROG_LICENCE_USER: ${SCREAMINGFROG_LICENCE_USER:-}
+      SCREAMINGFROG_LICENCE_KEY: ${SCREAMINGFROG_LICENCE_KEY:-}
+      SCREAMINGFROG_EULA_ACCEPTED_VERSION: ${SCREAMINGFROG_EULA_ACCEPTED_VERSION:-}
+    volumes:
+      - ./sitecrawl/.dlt:/app/.dlt:ro
+      - /mnt/docker/SEO-CF-v2/sitecrawl-pipeline:/dlt-state
+      # Screaming Frog: Geraete-ID (machine-id.txt) und Lizenz-Lease muessen Neuerstellungen des
+      # Containers ueberleben, sonst meldet jeder neue Container ein neues Geraet beim Lizenzserver an
+      - /mnt/docker/SEO-CF-v2/sitecrawl-pipeline-sf-home:/root/.ScreamingFrogSEOSpider
+    networks:
+      - v2-net
+    labels:
+      ofelia.enabled: "true"
+      ofelia.job-exec.sitecrawl-weekly.schedule: "0 0 4 * * 0"
+      ofelia.job-exec.sitecrawl-weekly.command: "python sitecrawl.py"
+      # Issue #171: Position der wichtigen Elemente auf gerenderten Seiten. Am 1. des Monats um 18:00
+      # (UTC), nach dem Wochen-Crawl (Sonntag 04:00, ca. 45 Minuten). Teilt sich dessen Sperrdatei.
+      ofelia.job-exec.content-positions-monthly.schedule: "0 0 18 1 * *"
+      ofelia.job-exec.content-positions-monthly.command: "python content_hierarchy.py"
+
+  matomo-pipeline:
+    build:
+      context: ./matomo
+      additional_contexts:
+        shared: ./_shared
+    image: ${KAIGURU_IMAGE_REGISTRY:-ghcr.io/csaeum}/kaiguru-matomo-pipeline:${KAIGURU_IMAGE_TAG:?Set KAIGURU_IMAGE_TAG in .env}
+    container_name: v2-matomo-pipeline
+    restart: unless-stopped
+    command: ["tail", "-f", "/dev/null"]
+    environment:
+      DLT_DATA_DIR: /dlt-state
+      # Full URL of the Matomo API, e.g. https://matomo.example.com/index.php
+      MATOMO_API_URL: ${MATOMO_API_URL:-}
+      TENANT_CREDENTIALS_ENCRYPTION_KEY: ${TENANT_CREDENTIALS_ENCRYPTION_KEY}
+    volumes:
+      - ./matomo/.dlt:/app/.dlt:ro
+      - /mnt/docker/SEO-CF-v2/matomo-pipeline:/dlt-state
+    networks:
+      - v2-net
+    labels:
+      ofelia.enabled: "true"
+      ofelia.job-exec.matomo-visits.schedule: "0 30 6 * * *"
+      ofelia.job-exec.matomo-visits.command: "python matomo_visits.py"
+      ofelia.job-exec.matomo-referrers.schedule: "0 35 6 * * *"
+      ofelia.job-exec.matomo-referrers.command: "python matomo_referrers.py"
+      ofelia.job-exec.matomo-landingpages.schedule: "0 40 6 * * *"
+      ofelia.job-exec.matomo-landingpages.command: "python matomo_landingpages.py"
+      ofelia.job-exec.matomo-page-metrics.schedule: "0 45 6 * * *"
+      ofelia.job-exec.matomo-page-metrics.command: "python matomo_page_metrics.py"
+      ofelia.job-exec.matomo-ai-traffic.schedule: "0 50 6 * * *"
+      ofelia.job-exec.matomo-ai-traffic.command: "python matomo_ai_traffic.py"
+      ofelia.job-exec.matomo-goals.schedule: "0 55 6 * * *"
+      ofelia.job-exec.matomo-goals.command: "python matomo_goals.py"
+      ofelia.job-exec.matomo-page-performance.schedule: "0 57 6 * * *"
+      ofelia.job-exec.matomo-page-performance.command: "python matomo_page_performance.py"
+
+  dataforseo-pipeline:
+    # Issue #152 (Fundament: Client + manueller Smoke-Test) + #153 (echte dlt-Pipeline fuer
+    # eigene Domain-Rankings, woechentlich).
+    build:
+      context: ./dataforseo
+      additional_contexts:
+        shared: ./_shared
+    image: ${KAIGURU_IMAGE_REGISTRY:-ghcr.io/csaeum}/kaiguru-dataforseo-pipeline:${KAIGURU_IMAGE_TAG:?Set KAIGURU_IMAGE_TAG in .env}
+    container_name: v2-dataforseo-pipeline
+    restart: unless-stopped
+    command: ["tail", "-f", "/dev/null"]
+    environment:
+      DLT_DATA_DIR: /dlt-state
+      TENANT_CREDENTIALS_ENCRYPTION_KEY: ${TENANT_CREDENTIALS_ENCRYPTION_KEY}
+    volumes:
+      - ./dataforseo/.dlt:/app/.dlt:ro
+      - /mnt/docker/SEO-CF-v2/dataforseo-pipeline:/dlt-state
+    networks:
+      - v2-net
+    labels:
+      ofelia.enabled: "true"
+      ofelia.job-exec.dataforseo-keywords.schedule: "0 20 6 * * 0"
+      ofelia.job-exec.dataforseo-keywords.command: "python dataforseo_keywords.py"
+      ofelia.job-exec.dataforseo-visibility-index.schedule: "0 40 6 * * 0"
+      ofelia.job-exec.dataforseo-visibility-index.command: "python own_visibility_index.py"
+      ofelia.job-exec.dataforseo-competitors.schedule: "0 0 7 * * 0"
+      ofelia.job-exec.dataforseo-competitors.command: "python dataforseo_competitors.py"
+      ofelia.job-exec.dataforseo-keyword-gaps.schedule: "0 10 7 * * 0"
+      ofelia.job-exec.dataforseo-keyword-gaps.command: "python dataforseo_keyword_gaps.py"
+      # dataforseo-ai-visibility is switched off, its data does not match the keywords (#353).
+      # Backlink-Profil (Issue #208): monatlich, 1. des Monats 04:00 -- bewusst NICHT in die
+      # woechentliche Kette (Backlink-Profile aendern sich langsam, spart Kosten).
+      ofelia.job-exec.dataforseo-backlinks.schedule: "0 0 4 1 * *"
+      ofelia.job-exec.dataforseo-backlinks.command: "python dataforseo_backlinks.py"
+      # Verlorene Backlinks (Issue #209): monatlich, 1. des Monats 05:00 -- direkt nach dem
+      # Backlink-Profil, gleiche Begruendung fuer die Monats-Kadenz.
+      ofelia.job-exec.dataforseo-lost-backlinks.schedule: "0 0 5 1 * *"
+      ofelia.job-exec.dataforseo-lost-backlinks.command: "python dataforseo_lost_backlinks.py"
+      # Keyword-Ideen (Issue #210): monatlich, erster Montag im Monat 03:00 UTC -- Content-Ideen
+      # aendern sich langsam. keyword_ideas (closely_variants) + related_keywords je Seed,
+      # ~$1,4/Monat. Cron feuert woechentlich montags, das Skript selbst ueberspringt alle
+      # Montage ausser dem ersten (siehe main() in dataforseo_keyword_ideas.py) -- bewusst NICHT
+      # auf einen festen Kalendertag (vorher: Tag 1), damit der Lauf nie auf den woechentlichen
+      # Sonntags-DataForSEO-Batch trifft und mit dessen Tageslimit konkurriert
+      # (Live-Vorfall 2026-09-20, siehe docs/ -> DataForSEO). 03:00 statt 06:00,
+      # damit der Lauf moeglichst frueh nach dem vermuteten Tageslimit-Reset (00:00 UTC) startet
+      # und volles Budget hat, bevor andere Jobs desselben Tages etwas davon verbrauchen.
+      ofelia.job-exec.dataforseo-keyword-ideas.schedule: "0 0 3 * * 1"
+      ofelia.job-exec.dataforseo-keyword-ideas.command: "python dataforseo_keyword_ideas.py"
+      # Konkurrenten-Erkennung (#379): monatlich, zweiter Montag 03:30 UTC -- neue Kandidaten und
+      # aktuelle Kennzahlen fuer die Seite "Konkurrenten". Feuert woechentlich, das Skript
+      # ueberspringt alle Montage ausser dem zweiten (gleiches Muster wie keyword-ideas).
+      ofelia.job-exec.dataforseo-competitor-discovery.schedule: "0 30 3 * * 1"
+      ofelia.job-exec.dataforseo-competitor-discovery.command: "python dataforseo_competitor_discovery.py"
+
+  google-ads-pipeline:
+    # Issue #162: Google Ads Kampagnen-/Keyword-Performance. Bewusst non-dlt (siehe
+    # google_ads_campaigns.py-Docstring), gleiches Muster wie matomo-pipeline.
+    build:
+      context: ./google_ads
+      additional_contexts:
+        shared: ./_shared
+    image: ${KAIGURU_IMAGE_REGISTRY:-ghcr.io/csaeum}/kaiguru-google-ads-pipeline:${KAIGURU_IMAGE_TAG:?Set KAIGURU_IMAGE_TAG in .env}
+    container_name: v2-google-ads-pipeline
+    restart: unless-stopped
+    command: ["tail", "-f", "/dev/null"]
+    environment:
+      DLT_DATA_DIR: /dlt-state
+      TENANT_CREDENTIALS_ENCRYPTION_KEY: ${TENANT_CREDENTIALS_ENCRYPTION_KEY}
+    volumes:
+      - ./google_ads/.dlt:/app/.dlt:ro
+      - /mnt/docker/SEO-CF-v2/google-ads-pipeline:/dlt-state
+    networks:
+      - v2-net
+    labels:
+      ofelia.enabled: "true"
+      ofelia.job-exec.google-ads-campaigns.schedule: "0 0 8 * * 0"
+      ofelia.job-exec.google-ads-campaigns.command: "python google_ads_campaigns.py"
+      # 20 Minuten nach google-ads-campaigns -- liest dessen frisch befuellte
+      # google_ads_campaign_geo-Tabelle fuer die sales_channel-Zuordnung (siehe
+      # google_ads_keywords.py-Docstring).
+      ofelia.job-exec.google-ads-keywords.schedule: "0 20 8 * * 0"
+      ofelia.job-exec.google-ads-keywords.command: "python google_ads_keywords.py"
+
+  shopware-pipeline:
+    build:
+      context: ./shopware
+      additional_contexts:
+        shared: ./_shared
+    image: ${KAIGURU_IMAGE_REGISTRY:-ghcr.io/csaeum}/kaiguru-shopware-pipeline:${KAIGURU_IMAGE_TAG:?Set KAIGURU_IMAGE_TAG in .env}
+    container_name: v2-shopware-pipeline
+    restart: unless-stopped
+    command: ["tail", "-f", "/dev/null"]
+    environment:
+      TENANT_CREDENTIALS_ENCRYPTION_KEY: ${TENANT_CREDENTIALS_ENCRYPTION_KEY}
+      # Only Kaiguru-DEV sets this (DDEV test shop), same CA file as Agent 5
+      SHOPWARE_EXTRA_CA_FILE: ${SHOPWARE_EXTRA_CA_FILE:-}
+    volumes:
+      - ./shopware/.dlt:/app/.dlt:ro
+      - /mnt/docker/SEO-CF-v2/agent5-ca:/ca:ro
+    networks:
+      - v2-net
+    labels:
+      ofelia.enabled: "true"
+      ofelia.job-exec.shopware-daily.schedule: "0 0 5 * * *"
+      ofelia.job-exec.shopware-daily.command: "python shopware_import.py"
+
+  opportunity-detector:
+    build:
+      context: ./opportunity_detector
+      additional_contexts:
+        shared: ./_shared
+    image: ${KAIGURU_IMAGE_REGISTRY:-ghcr.io/csaeum}/kaiguru-opportunity-detector:${KAIGURU_IMAGE_TAG:?Set KAIGURU_IMAGE_TAG in .env}
+    container_name: v2-opportunity-detector
+    restart: unless-stopped
+    command: ["tail", "-f", "/dev/null"]
+    environment:
+      TENANT_CREDENTIALS_ENCRYPTION_KEY: ${TENANT_CREDENTIALS_ENCRYPTION_KEY}
+    volumes:
+      - ./opportunity_detector/.dlt:/app/.dlt:ro
+    networks:
+      - v2-net
+    labels:
+      ofelia.enabled: "true"
+      ofelia.job-exec.opportunity-daily.schedule: "0 0 7 * * *"
+      ofelia.job-exec.opportunity-daily.command: "python opportunity_detector.py"
+
+  impact-calculator:
+    build:
+      context: ./impact_calculator
+      additional_contexts:
+        shared: ./_shared
+    image: ${KAIGURU_IMAGE_REGISTRY:-ghcr.io/csaeum}/kaiguru-impact-calculator:${KAIGURU_IMAGE_TAG:?Set KAIGURU_IMAGE_TAG in .env}
+    container_name: v2-impact-calculator
+    restart: unless-stopped
+    command: ["tail", "-f", "/dev/null"]
+    environment:
+      TENANT_CREDENTIALS_ENCRYPTION_KEY: ${TENANT_CREDENTIALS_ENCRYPTION_KEY}
+    volumes:
+      - ./impact_calculator/.dlt:/app/.dlt:ro
+    networks:
+      - v2-net
+    labels:
+      ofelia.enabled: "true"
+      ofelia.job-exec.impact-daily.schedule: "0 15 7 * * *"
+      ofelia.job-exec.impact-daily.command: "python impact_calculator.py"
+
+  ofelia:
+    # Issue #239: bewusst gepinnt trotz geringem Ofelia-eigenem Breaking-Change-Risiko --
+    # Ofelia ist der Single Point of Failure fuer alle Pipeline-Cronjobs, Pinning kostet nichts
+    # und macht ungeplante Updates explizit sichtbar. Version = real auf Kaiguru laufender Stand
+    # (Digest-Abgleich gegen Docker-Hub-Tags, 2026-09-11).
+    image: mcuadros/ofelia:0.3.22
+    container_name: v2-ofelia
+    restart: unless-stopped
+    depends_on:
+      - gsc-pipeline
+      - bing-pipeline
+      - sitecrawl-pipeline
+      - matomo-pipeline
+      - shopware-pipeline
+      - google-ads-pipeline
+      - opportunity-detector
+      - impact-calculator
+    command: daemon --docker
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - v2-net
+
+networks:
+  v2-net:
+    external: true

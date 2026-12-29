@@ -1,0 +1,17 @@
+{# Expects: pager, route, query #}
+{% if pager.pages > 1 %}
+    <nav class="my-3 flex flex-wrap items-center gap-3" aria-label="Seiten">
+        <div class="flex flex-wrap gap-1 text-sm">
+            {% for number in pager.window() %}
+                {% if number is null %}
+                    <span class="px-2 py-1 text-slate-400">…</span>
+                {% else %}
+                    {# URL comes from the router, no user input. #}
+                    {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+                    <a href="{{ path(route, query|merge({page: number})) }}" class="rounded border px-2 py-1 {{ number == pager.page ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-300 hover:bg-slate-100' }}">{{ number }}</a>
+                {% endif %}
+            {% endfor %}
+        </div>
+        <small class="text-slate-500">{{ pager.offset + 1 }}–{{ pager.offset + count }} von {{ pager.total }}</small>
+    </nav>
+{% endif %}

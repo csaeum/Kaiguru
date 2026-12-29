@@ -1,0 +1,7 @@
+# Secret per-form token stored in the session, see #337. Stateless tokens would need JavaScript.
+framework:
+    form:
+        csrf_protection:
+            enabled: true
+    csrf_protection:
+        enabled: true

@@ -1,0 +1,130 @@
+{% extends 'layout.html.twig' %}
+
+{% block title %}Konkurrenten{% endblock %}
+
+{% block content %}
+    {% set status_labels = {candidate: 'Kandidaten', confirmed: 'Konkurrenten', rejected: 'Verworfen'} %}
+    <h1 class="mb-1 text-xl font-semibold">Konkurrenten</h1>
+    <p class="mb-3 text-sm text-slate-500">Übernommene Konkurrenten werden jeden Sonntag abgefragt (kostenpflichtig). Verworfene werden nicht wieder vorgeschlagen.</p>
+
+    <div class="mb-3 flex flex-wrap items-center gap-2">
+        {% for key, label in status_labels %}
+            {# URL comes from the router, no user input. #}
+            {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+            <a href="{{ path('competitors', {tenant: active_tenant(), status: key, sales_channel: channel}) }}" class="rounded px-3 py-1 text-sm {{ key == status ? 'bg-slate-900 text-white' : 'border border-slate-300 text-slate-700 hover:bg-slate-100' }}">{{ label }} ({{ counts[key] }})</a>
+        {% endfor %}
+        <span class="mx-2 text-slate-300">|</span>
+        {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+        <a href="{{ path('competitors', {tenant: active_tenant(), status: status}) }}" class="rounded px-2 py-1 text-sm {{ channel is null ? 'bg-slate-200 font-medium' : 'text-slate-600 hover:bg-slate-100' }}">alle Märkte</a>
+        {% for c in channels %}
+            {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+            <a href="{{ path('competitors', {tenant: active_tenant(), status: status, sales_channel: c}) }}" class="rounded px-2 py-1 text-sm {{ c == channel ? 'bg-slate-200 font-medium' : 'text-slate-600 hover:bg-slate-100' }}">{{ c }}</a>
+        {% endfor %}
+    </div>
+
+    {% if items is empty %}
+        <p class="text-sm text-slate-500">Keine Einträge.</p>
+    {% else %}
+        <div class="overflow-x-auto rounded border border-slate-200 bg-white">
+            <table class="w-full text-left text-sm">
+                <thead class="bg-slate-50 text-xs text-slate-500">
+                    <tr>
+                        <th class="p-2">Domain</th>
+                        <th class="p-2">Markt</th>
+                        <th class="p-2 text-right" title="Keywords, für die beide Domains ranken">Gemeinsame Keywords</th>
+                        <th class="p-2 text-right" title="Durchschnittliche Position der Konkurrenz auf den gemeinsamen Keywords">Ø Position</th>
+                        <th class="p-2 text-right" title="Geschätzter Traffic auf den gemeinsamen Keywords: Konkurrenz / wir">Traffic gemeinsam</th>
+                        <th class="p-2 text-right" title="Geschätzter Traffic der ganzen Domain im Markt">Traffic Domain</th>
+                        {% if status == 'confirmed' %}<th class="p-2" title="Wie viele Keywords der Konkurrenz jeden Sonntag abgefragt werden">Limit</th>{% endif %}
+                        <th class="p-2">Erkannt</th>
+                        <th class="p-2"></th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for c in items %}
+                        <tr id="competitor-{{ c.id }}">
+                            <td class="p-2">
+                                {{ c.competitor }}
+                                {% if c.is_new %}<span class="ml-1 rounded bg-amber-100 px-1 text-xs text-amber-800">neu</span>{% endif %}
+                                {% if c.source == 'manual' %}<span class="ml-1 text-xs text-slate-400">von Hand</span>{% endif %}
+                            </td>
+                            <td class="p-2 text-xs">{{ c.sales_channel }}</td>
+                            <td class="p-2 text-right">{{ c.intersections ?? '–' }}</td>
+                            <td class="p-2 text-right">{{ c.avg_position is null ? '–' : c.avg_position|number_format(1, ',', '.') }}</td>
+                            <td class="p-2 text-right whitespace-nowrap">
+                                {% if c.shared_etv is null %}–{% else %}{{ c.shared_etv|number_format(0, ',', '.') }} / {{ (c.own_shared_etv ?? 0)|number_format(0, ',', '.') }}{% endif %}
+                            </td>
+                            <td class="p-2 text-right">{{ c.domain_etv is null ? '–' : c.domain_etv|number_format(0, ',', '.') }}</td>
+                            {% if status == 'confirmed' %}
+                                <td class="p-2">
+                                    <form method="post" action="{{ path('competitor_limit', {id: c.id, tenant: active_tenant()}) }}" class="flex gap-1">
+                                        <input type="hidden" name="_token" value="{{ csrf_token('competitor') }}">
+                                        <input type="hidden" name="back_status" value="{{ status }}">
+                                        <input type="hidden" name="back_channel" value="{{ channel }}">
+                                        <input type="number" name="keyword_limit" value="{{ c.keyword_limit }}" min="1" max="{{ max_limit }}" required aria-label="Limit für {{ c.competitor }}" class="w-20 rounded border border-slate-300 px-2 py-1 text-xs">
+                                        <button type="submit" class="rounded border border-slate-300 px-2 py-1 text-xs hover:bg-slate-100">Speichern</button>
+                                    </form>
+                                </td>
+                            {% endif %}
+                            <td class="p-2 text-xs whitespace-nowrap">{{ c.created_at|date('d.m.Y') }}</td>
+                            <td class="p-2">
+                                <div class="flex justify-end gap-1">
+                                    {% set actions = status == 'candidate'
+                                        ? {confirmed: 'Übernehmen', rejected: 'Verwerfen'}
+                                        : (status == 'confirmed' ? {candidate: 'Zurückstellen', rejected: 'Verwerfen'} : {candidate: 'Zurückholen'}) %}
+                                    {% for target, label in actions %}
+                                        <form method="post" action="{{ path('competitor_status', {id: c.id, tenant: active_tenant()}) }}">
+                                            <input type="hidden" name="_token" value="{{ csrf_token('competitor') }}">
+                                            <input type="hidden" name="status" value="{{ target }}">
+                                            <input type="hidden" name="back_status" value="{{ status }}">
+                                            <input type="hidden" name="back_channel" value="{{ channel }}">
+                                            <button type="submit" class="rounded px-2 py-1 text-xs {{ target == 'confirmed' ? 'bg-slate-900 text-white hover:bg-slate-700' : 'border border-slate-300 hover:bg-slate-100' }}">{{ label }}</button>
+                                        </form>
+                                    {% endfor %}
+                                    {% if status == 'confirmed' %}
+                                        <form method="post" action="{{ path('competitor_delete', {id: c.id, tenant: active_tenant()}) }}" data-confirm="Diesen Konkurrenten endgültig löschen?">
+                                            <input type="hidden" name="_token" value="{{ csrf_token('competitor') }}">
+                                            <input type="hidden" name="back_status" value="{{ status }}">
+                                            <input type="hidden" name="back_channel" value="{{ channel }}">
+                                            <button type="submit" class="rounded border border-red-300 px-2 py-1 text-xs text-red-700 hover:bg-red-50">Löschen</button>
+                                        </form>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <p class="mt-2 text-xs text-slate-500">Kennzahlen aus der Konkurrenzsuche von DataForSEO, „–“ heißt: noch nicht erhoben.</p>
+    {% endif %}
+
+    <details class="mt-4 rounded border border-slate-200 bg-white" {% if status == 'confirmed' %}open{% endif %}>
+        <summary class="cursor-pointer px-3 py-2 text-sm font-semibold">Konkurrent von Hand anlegen</summary>
+        <form method="post" action="{{ path('competitor_create', {tenant: active_tenant()}) }}" class="flex flex-wrap items-end gap-4 border-t border-slate-200 p-3">
+            <input type="hidden" name="_token" value="{{ csrf_token('competitor') }}">
+            <label class="grid gap-1 text-sm font-semibold">
+                <span>Name <span class="font-normal text-slate-500">(optional)</span></span>
+                <input type="text" name="competitor" placeholder="z. B. Stahlbedarf24" class="w-48 rounded border border-slate-300 px-2 py-1 text-sm font-normal">
+            </label>
+            <label class="grid gap-1 text-sm font-semibold">
+                <span>Domain</span>
+                <input type="text" name="base_url" placeholder="https://www.mitbewerber-a.example" required class="w-72 rounded border border-slate-300 px-2 py-1 text-sm font-normal">
+            </label>
+            <fieldset class="grid gap-1 text-sm">
+                <legend class="font-semibold">Märkte</legend>
+                <div class="flex gap-3">
+                    {% for c in channels %}
+                        <label class="flex items-center gap-1"><input type="checkbox" name="sales_channel[]" value="{{ c }}" {% if c == 'de' %}checked{% endif %}> {{ c }}</label>
+                    {% endfor %}
+                </div>
+            </fieldset>
+            <label class="grid gap-1 text-sm font-semibold">
+                <span>Limit</span>
+                <input type="number" name="keyword_limit" value="{{ default_limit }}" min="1" max="{{ max_limit }}" required class="w-24 rounded border border-slate-300 px-2 py-1 text-sm font-normal">
+            </label>
+            <button type="submit" class="rounded bg-slate-900 px-3 py-1 text-sm text-white hover:bg-slate-700">Anlegen</button>
+        </form>
+        <p class="border-t border-slate-200 px-3 py-2 text-xs text-slate-500">Das Limit ist die Zahl der Keywords, die jeden Sonntag für diesen Konkurrenten abgefragt wird und Geld kostet (etwa 0,014 $ je Abfrage). Bei mehreren Märkten entsteht je Markt ein eigener Eintrag.</p>
+    </details>
+{% endblock %}

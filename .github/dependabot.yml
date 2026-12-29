@@ -1,0 +1,59 @@
+# The Forgejo push mirror deletes branches that only exist on GitHub, including Dependabot's.
+# Its pull requests are therefore hints only. Apply updates on Forgejo.
+version: 2
+updates:
+  - package-ecosystem: pip
+    directories:
+      - /agents/agent1
+      - /agents/agent2
+      - /agents/agent3
+      - /agents/agent4
+      - /agents/agent5
+      - /pipelines/bing
+      - /pipelines/dataforseo
+      - /pipelines/google_ads
+      - /pipelines/gsc
+      - /pipelines/impact_calculator
+      - /pipelines/matomo
+      - /pipelines/opportunity_detector
+      - /pipelines/shopware
+      - /pipelines/sitecrawl
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+
+  - package-ecosystem: composer
+    directory: /review/kaiguru-app
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+
+  - package-ecosystem: docker
+    directories:
+      - /agents/agent1
+      - /agents/agent2
+      - /agents/agent3
+      - /agents/agent4
+      - /agents/agent5
+      - /pipelines/bing
+      - /pipelines/dataforseo
+      - /pipelines/google_ads
+      - /pipelines/gsc
+      - /pipelines/impact_calculator
+      - /pipelines/matomo
+      - /pipelines/opportunity_detector
+      - /pipelines/shopware
+      - /pipelines/sitecrawl
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+
+  - package-ecosystem: docker-compose
+    directories:
+      - /agents
+      - /core
+      - /pipelines
+      - /review
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5

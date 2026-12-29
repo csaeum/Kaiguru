@@ -1,0 +1,70 @@
+{% extends 'layout.html.twig' %}
+
+{% block title %}Wikidata-Zuordnung prüfen{% endblock %}
+
+{% block content %}
+    {% set tenant = active_tenant() %}
+    <h1 class="mb-3 text-xl font-semibold">Wikidata-Zuordnung prüfen: „{{ term }}“ → {{ qid }}</h1>
+
+    {% if entity is null %}
+        <p class="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+            Die Entität <code>{{ qid }}</code> konnte nicht geladen werden (unbekannte Q-ID oder Wikidata nicht erreichbar).
+            {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+            <a href="{{ path('settings_terms', {tenant: tenant}) }}" class="underline">Zurück zur Übersicht</a>
+        </p>
+    {% else %}
+        <p class="mb-3 rounded border border-amber-200 bg-amber-50 p-3 text-sm"><strong>Vor dem Speichern prüfen:</strong> Passt die Beschreibung zu der Bedeutung, in der „{{ term }}“ bei uns verwendet wird? Im Zweifel die Wikidata-Seite öffnen. Eine falsche Zuordnung schadet mehr als keine.</p>
+        <section class="mb-3 rounded border border-slate-200 bg-white p-3">
+            <h2 class="font-semibold">{{ entity.label }} <span class="text-sm font-normal text-slate-500">({{ entity.id }})</span></h2>
+            {% if entity.label_language and entity.label_language != 'de' %}
+                <p class="text-xs text-slate-500">Nur auf {{ entity.label_language }} vorhanden, keine deutsche Bezeichnung hinterlegt.</p>
+            {% endif %}
+            <p class="my-2 text-sm">{{ entity.description ?: '(keine Beschreibung hinterlegt)' }}</p>
+            <ul class="mb-2 text-xs text-slate-500">
+                <li>GND-ID: {{ entity.gnd_id ?: '–' }}</li>
+                <li>Deutscher Wikipedia-Artikel:
+                    {% if entity.wikipedia_url %}
+                        {# Host is fixed to the language's Wikipedia in WikidataClient. #}
+                        {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+                        <a href="{{ entity.wikipedia_url }}" target="_blank" rel="noopener" class="underline">{{ entity.wikipedia_url }}</a>
+                    {% else %}–{% endif %}
+                </li>
+                <li>Englische Bezeichnung (für die englische Seite): {{ entity.label_en ?: '– (es wird die deutsche verwendet)' }}</li>
+                <li>Englischer Wikipedia-Artikel:
+                    {% if entity.wikipedia_url_en %}
+                        {# Host is fixed to the English Wikipedia in WikidataClient. #}
+                        {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+                        <a href="{{ entity.wikipedia_url_en }}" target="_blank" rel="noopener" class="underline">{{ entity.wikipedia_url_en }}</a>
+                    {% else %}–{% endif %}
+                </li>
+            </ul>
+            {# Link is built from a checked Q-ID. #}
+            {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+            <a href="{{ entity.url }}" target="_blank" rel="noopener" class="rounded border border-slate-300 px-2 py-0.5 text-sm hover:bg-slate-100">Wikidata-Seite ↗</a>
+        </section>
+
+        {% if summary %}
+            <section class="mb-3 rounded border border-slate-200 bg-white p-3">
+                <h2 class="font-semibold">Wikipedia-Zusammenfassung <span class="text-xs font-normal text-slate-500">– Vorschlag fürs Fakten-Feld</span></h2>
+                <p class="my-1 text-xs text-slate-500">Wird nur übernommen, wenn für „{{ term }}“ noch keine Fakten stehen. Ein von Hand gepflegter Text wird nie überschrieben.</p>
+                <textarea readonly rows="5" class="w-full rounded border border-slate-300 px-2 py-1 font-mono text-xs">{{ summary }}</textarea>
+            </section>
+        {% endif %}
+
+        {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+        <form method="post" action="{{ path('settings_term_wikidata_set', {tenant: tenant}) }}" class="flex gap-2">
+            <input type="hidden" name="_token" value="{{ csrf_token('term-context') }}">
+            <input type="hidden" name="term" value="{{ term }}">
+            <input type="hidden" name="qid" value="{{ entity.id }}">
+            <input type="hidden" name="wikidata_label" value="{{ entity.label }}">
+            <input type="hidden" name="gnd_id" value="{{ entity.gnd_id }}">
+            <input type="hidden" name="wikipedia_url" value="{{ entity.wikipedia_url }}">
+            <input type="hidden" name="wikidata_label_en" value="{{ entity.label_en }}">
+            <input type="hidden" name="wikipedia_url_en" value="{{ entity.wikipedia_url_en }}">
+            <input type="hidden" name="wikipedia_summary" value="{{ summary }}">
+            <button type="submit" class="rounded bg-emerald-700 px-3 py-1 text-sm text-white hover:bg-emerald-800">Ja, „{{ term }}“ mit {{ entity.id }} verknüpfen</button>
+            {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+            <a href="{{ path('settings_terms', {tenant: tenant}) }}" class="rounded border border-slate-300 px-3 py-1 text-sm hover:bg-slate-100">Abbrechen</a>
+        </form>
+    {% endif %}
+{% endblock %}

@@ -1,0 +1,68 @@
+{% extends 'layout.html.twig' %}
+
+{% block title %}Shopware{% endblock %}
+
+{% block content %}
+    <h1 class="mb-1 text-xl font-semibold">Shopware</h1>
+    <p class="mb-3 text-sm text-slate-500">Bestellungen, Umsatz und verkaufte Menge je Markt. Das ist eine Momentaufnahme: Der Produkt-Import überschreibt die Werte bei jedem Lauf und speichert kein Datum, deshalb gibt es keinen Verlauf.</p>
+
+    <div class="mb-3 flex flex-wrap items-center gap-2">
+        <span class="text-sm text-slate-500">Markt:</span>
+        {% for c in ['']|merge(channels) %}
+            {# URL comes from the router, no user input. #}
+            {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+            <a href="{{ path('shopware', {tenant: active_tenant(), sales_channel: c ?: null}) }}" class="rounded px-2 py-1 text-sm {{ c == channel ? 'bg-slate-200 font-medium' : 'text-slate-600 hover:bg-slate-100' }}">{{ c ?: 'alle' }}</a>
+        {% endfor %}
+    </div>
+
+    <div class="overflow-x-auto rounded border border-slate-200 bg-white">
+        <table class="w-full text-left text-sm">
+            <thead class="border-b border-slate-200 bg-slate-50 text-xs text-slate-500">
+                <tr>
+                    <th class="px-3 py-2">Markt</th>
+                    <th class="px-3 py-2 text-right">Aktive Produktseiten</th>
+                    <th class="px-3 py-2 text-right">Bestellungen</th>
+                    <th class="px-3 py-2 text-right">Umsatz brutto</th>
+                    <th class="px-3 py-2 text-right">Menge verkauft</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in rows %}
+                    <tr class="border-b border-slate-100">
+                        <td class="px-3 py-1.5">{{ r.channel }}</td>
+                        <td class="px-3 py-1.5 text-right">{{ r.products|number_format(0, ',', '.') }}</td>
+                        <td class="px-3 py-1.5 text-right">{{ r.orders|number_format(0, ',', '.') }}</td>
+                        <td class="px-3 py-1.5 text-right">{{ r.revenue|number_format(2, ',', '.') }} €</td>
+                        <td class="px-3 py-1.5 text-right">{{ r.quantity|number_format(0, ',', '.') }}</td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="5" class="px-3 py-4 text-center text-slate-500">Noch keine Shopware-Daten importiert.</td></tr>
+                {% endfor %}
+            </tbody>
+            {% if rows is not empty %}
+                <tfoot class="border-t border-slate-200 bg-slate-50 font-medium">
+                    <tr>
+                        <td class="px-3 py-1.5">Gesamt</td>
+                        <td class="px-3 py-1.5 text-right">{{ total.products|number_format(0, ',', '.') }}</td>
+                        <td class="px-3 py-1.5 text-right">{{ total.orders|number_format(0, ',', '.') }}</td>
+                        <td class="px-3 py-1.5 text-right">{{ total.revenue|number_format(2, ',', '.') }} €</td>
+                        <td class="px-3 py-1.5 text-right">{{ total.quantity|number_format(0, ',', '.') }}</td>
+                    </tr>
+                </tfoot>
+            {% endif %}
+        </table>
+    </div>
+
+    {% if rows is not empty %}
+        <div class="mt-4 grid gap-4 lg:grid-cols-2">
+            <section class="rounded border border-slate-200 bg-white p-4">
+                <h2 class="mb-1 text-sm font-semibold">Umsatz je Markt</h2>
+                <div style="height: {{ max(160, 40 * rows|length + 60) }}px">{{ render_chart(revenue) }}</div>
+            </section>
+            <section class="rounded border border-slate-200 bg-white p-4">
+                <h2 class="mb-1 text-sm font-semibold">Bestellungen je Markt</h2>
+                <div style="height: {{ max(160, 40 * rows|length + 60) }}px">{{ render_chart(orders) }}</div>
+            </section>
+        </div>
+    {% endif %}
+{% endblock %}

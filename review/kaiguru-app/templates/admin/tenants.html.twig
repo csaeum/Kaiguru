@@ -1,0 +1,67 @@
+{% extends 'layout.html.twig' %}
+
+{% block title %}Mandanten{% endblock %}
+
+{% block content %}
+    <h1 class="mb-1 text-xl font-semibold">Mandanten</h1>
+    <p class="mb-3 text-sm text-slate-500">Jeder Mandant hat eigene Zugangsdaten für die Datenquellen.</p>
+
+    <div class="overflow-x-auto rounded border border-slate-200 bg-white">
+        <table class="w-full text-left text-sm">
+            <thead class="border-b border-slate-200 text-xs text-slate-500">
+                <tr><th class="px-3 py-2">Slug</th><th class="px-3 py-2">Anzeigename</th><th class="px-3 py-2">Aktiv</th><th class="px-3 py-2">Angelegt</th><th class="px-3 py-2">Hinterlegte Dienste</th><th class="px-3 py-2"></th></tr>
+            </thead>
+            <tbody>
+                {% for t in tenants %}
+                    <tr class="border-b border-slate-100 last:border-0">
+                        <td class="px-3 py-2 font-mono">{{ t.slug }}</td>
+                        <td class="px-3 py-2">{{ t.display_name }}</td>
+                        <td class="px-3 py-2">{{ t.active ? 'ja' : 'nein' }}</td>
+                        <td class="px-3 py-2">{{ t.created_at|date('d.m.Y H:i') }}</td>
+                        <td class="px-3 py-2">{{ t.services ? t.services|join(', ') : '–' }}</td>
+                        <td class="px-3 py-2 text-right">
+                            {# URL comes from the router, no user input. #}
+                            {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+                            <a href="{{ path('admin_credentials', {slug: t.slug}) }}" class="rounded border border-slate-300 px-2 py-1 hover:bg-slate-100">Zugangsdaten</a>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="6" class="px-3 py-6 text-center text-slate-500">Keine Mandanten.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if can_create %}
+    <section class="mt-4 rounded border border-slate-200 bg-white p-4">
+        <h2 class="mb-2 text-sm font-semibold">Neuen Mandanten anlegen</h2>
+        {% if not template_ready %}
+            <p class="text-sm text-amber-700">Die Vorlage für neue Mandanten fehlt. Der Betreiber baut sie einmalig mit <span class="font-mono">deploy/build-tenant-template.sh</span>, danach geht es hier weiter.</p>
+        {% else %}
+            {# URL comes from the router, no user input. #}
+            {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+            <form method="post" action="{{ path('admin_tenants_new') }}" class="flex flex-wrap items-end gap-3">
+                <input type="hidden" name="_token" value="{{ csrf_token('tenant-create') }}">
+                <div>
+                    <label class="mb-1 block text-xs text-slate-600" for="tenant-slug">Slug</label>
+                    <input id="tenant-slug" type="text" name="slug" required pattern="[a-z_][a-z0-9_]*" maxlength="41" placeholder="z. B. kunde_b" class="w-48 rounded border border-slate-300 px-2 py-1 text-sm">
+                </div>
+                <div>
+                    <label class="mb-1 block text-xs text-slate-600" for="tenant-name">Anzeigename</label>
+                    <input id="tenant-name" type="text" name="display_name" required maxlength="100" placeholder="z. B. Kunde B" class="w-64 rounded border border-slate-300 px-2 py-1 text-sm">
+                </div>
+                <fieldset>
+                    <legend class="mb-1 block text-xs text-slate-600">Märkte</legend>
+                    <div class="flex flex-wrap gap-3 text-sm">
+                        {% for market in markets %}
+                            <label class="flex items-center gap-1"><input type="checkbox" name="locales[]" value="{{ market.locale }}"{% if market.locale == 'de-DE' %} checked{% endif %}> {{ market.label }}</label>
+                        {% endfor %}
+                    </div>
+                </fieldset>
+                <button type="submit" class="rounded bg-slate-900 px-3 py-1 text-sm text-white hover:bg-slate-700">Mandant anlegen</button>
+            </form>
+            <p class="mt-2 text-xs text-slate-500">Der Slug wird zum Schema-Prefix für <span class="font-mono">&lt;slug&gt;</span> (Datenlager) und <span class="font-mono">&lt;slug&gt;_cf</span> (Management). Struktur und Startdaten kommen aus der Vorlage, nicht aus einem echten Mandanten. Gewählt wird, in welchen Märkten der Mandant arbeitet, die Auswahl lässt sich später nicht über diese Seite ändern. Das Anlegen dauert einige Sekunden.</p>
+        {% endif %}
+    </section>
+    {% endif %}
+{% endblock %}

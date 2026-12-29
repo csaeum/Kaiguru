@@ -1,0 +1,42 @@
+{% macro priority(value) %}
+    {%- set styles = {high: ['Hoch', 'bg-red-600 text-white'], medium: ['Mittel', 'bg-amber-400 text-slate-900'], low: ['Niedrig', 'bg-slate-500 text-white']} -%}
+    {%- if styles[value] is defined -%}
+        <span class="rounded px-1.5 py-0.5 text-xs {{ styles[value][1] }}">{{ styles[value][0] }}</span>
+    {%- else -%}
+        <span class="text-slate-400">—</span>
+    {%- endif -%}
+{% endmacro %}
+
+{% macro score(value) %}
+    {%- if value is null -%}
+        <span class="text-slate-400">—</span>
+    {%- else -%}
+        <span class="rounded px-1.5 py-0.5 text-xs {{ value >= 70 ? 'bg-red-600 text-white' : (value >= 40 ? 'bg-amber-400 text-slate-900' : 'bg-slate-500 text-white') }}">{{ value }}</span>
+    {%- endif -%}
+{% endmacro %}
+
+{% macro locale(value) %}
+    {%- set styles = {'de-DE': 'bg-blue-600', 'de-AT': 'bg-red-600', 'de-CH': 'bg-green-700', 'en-INT': 'bg-slate-500', 'fr-FR': 'bg-indigo-600'} -%}
+    {%- set flags = {'de-DE': '🇩🇪', 'de-AT': '🇦🇹', 'de-CH': '🇨🇭', 'en-INT': '🌐', 'fr-FR': '🇫🇷'} -%}
+    <span class="rounded px-1.5 py-0.5 text-xs text-white {{ styles[value] ?? 'bg-slate-500' }}">{{ flags[value] ?? '' }} {{ value }}</span>
+{% endmacro %}
+
+{% macro type(value) %}
+    {%- set styles = {
+        striking_distance: 'text-blue-600',
+        ctr_leak: 'text-orange-500',
+        cannibalization: 'text-red-600',
+        blog_decline: 'text-slate-500',
+        informational_gap: 'text-teal-600',
+        orphan_page: 'text-violet-700',
+        broken_link: 'text-pink-600',
+        ai_citation_gap: 'text-cyan-700',
+        competitor_keyword_gap: 'text-red-800',
+    } -%}
+    <span class="font-semibold {{ styles[value] ?? 'text-slate-700' }}">{{ value|opp_type_label }}</span>
+{% endmacro %}
+
+{% macro cms(value) %}
+    {%- set labels = {shopware_product: 'SW Produkt', shopware_category: 'SW Kategorie', shopware_glossary: 'SW Glossar', shopware_blog: 'SW Blog', sulu_page: 'Sulu Seite', sulu_blog: 'Sulu Blog'} -%}
+    <span class="rounded bg-slate-200 px-1.5 py-0.5 text-xs text-slate-800">{{ labels[value] ?? value }}</span>
+{% endmacro %}

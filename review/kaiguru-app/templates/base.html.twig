@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="de">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>{% block title %}Kaiguru{% endblock %}</title>
+        <script>
+            // Set before the first paint, so the sidebar never flashes collapsed and then jumps open.
+            try { if (localStorage.getItem('cfSidebarExpanded') === '1') { document.documentElement.classList.add('sidebar-expanded'); } } catch (e) {}
+        </script>
+        {% block javascripts %}
+            {% block importmap %}{{ importmap('app') }}{% endblock %}
+        {% endblock %}
+    </head>
+    <body class="min-h-screen bg-slate-50 text-slate-900">
+        {% block body %}{% endblock %}
+    </body>
+</html>

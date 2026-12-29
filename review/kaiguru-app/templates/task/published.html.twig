@@ -1,0 +1,46 @@
+{% extends 'layout.html.twig' %}
+{% import 'opportunity/_badges.html.twig' as badge %}
+
+{% block title %}Veröffentlicht{% endblock %}
+
+{% block content %}
+    <h1 class="mb-3 text-xl font-semibold">Veröffentlicht</h1>
+
+    {% include 'task/_filter.html.twig' with {route: 'published', filter: filter, locales: locales, cms_types: cms_types, with_priority: false} only %}
+
+    {% if items is empty %}
+        <p class="rounded border border-sky-200 bg-sky-50 p-3 text-sm">Keine veröffentlichten Aufgaben gefunden.</p>
+    {% else %}
+        <div class="overflow-x-auto rounded border border-slate-200 bg-white">
+            <table class="w-full text-left text-sm">
+                <thead class="bg-slate-800 text-white">
+                    <tr><th class="px-2 py-1.5">Nr.</th><th class="px-2 py-1.5">Name</th><th class="px-2 py-1.5">Locale</th><th class="px-2 py-1.5">CMS-Typ</th><th class="px-2 py-1.5">URL</th><th class="px-2 py-1.5">Veröffentlicht am</th></tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for t in items %}
+                        <tr>
+                            <td class="px-2 py-1.5 text-slate-500">{{ t.id }}</td>
+                            <td class="px-2 py-1.5">
+                                {# URL comes from the router, no user input. #}
+                                {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+                                <a href="{{ path('task_detail', {id: t.id, tenant: active_tenant()}) }}" class="text-sky-700 underline">{{ t.title }}</a>
+                            </td>
+                            <td class="px-2 py-1.5">{{ badge.locale(t.locale) }}</td>
+                            <td class="px-2 py-1.5">{{ badge.cms(t.cms_type) }}</td>
+                            <td class="max-w-xs truncate px-2 py-1.5 text-xs">
+                                {% if t.url|is_http_url %}
+                                    {# Scheme is checked by is_http_url above. #}
+                                    {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+                                    <a href="{{ t.url }}" target="_blank" rel="noopener" class="underline">{{ t.url }}</a>
+                                {% else %}
+                                    {{ t.url ?? '—' }}
+                                {% endif %}
+                            </td>
+                            <td class="px-2 py-1.5 text-xs">{{ t.updated_at ? t.updated_at|date('d.m.Y H:i') : '—' }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+{% endblock %}

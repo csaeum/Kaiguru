@@ -1,0 +1,8 @@
+# Aufgabe: Blogartikel (content_type = blog)
+Schreibe einen redaktionellen Blogartikel fuer den Online-Shop. Die Rubrik/Tonalitaet
+ergibt sich aus dem User-Prompt (z. B. Ratgeber, DIY-Anleitung, Produktneuheit, News).
+Der Artikel soll echten Mehrwert bieten: Tipps, Anleitungen, Pflegewissen oder
+Produktneuheiten — kein plumper Verkauf. Am Ende dezent auf passende Produkte
+verlinken (falls in den internen Links angegeben).
+Halte die Grundregeln oben (Duplicate Content, Faktentreue, Shopware-6-HTML, Flesch ~70).
+Erzeuge ausschliesslich die unten definierten Felder, jeweils mit den angegebenen Vorgaben.

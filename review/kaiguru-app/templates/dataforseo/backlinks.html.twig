@@ -1,0 +1,35 @@
+{% extends 'layout.html.twig' %}
+
+{% block title %}DataForSEO: Backlinks{% endblock %}
+
+{% block content %}
+    <h1 class="mb-1 text-xl font-semibold">DataForSEO: Backlinks</h1>
+    <p class="mb-3 text-sm text-slate-500">Linkprofil der eigenen Domains und der Konkurrenten, monatlich aktualisiert. Als Leitzahl taugen die verweisenden Domains, die Zahl der verweisenden Seiten kann von einem einzigen Link auf jeder Seite einer Schwesterdomain dominiert sein.</p>
+    {% include 'dataforseo/_nav.html.twig' with {route: 'dataforseo_backlinks'} %}
+
+    <div class="overflow-x-auto rounded border border-slate-200 bg-white">
+        <table class="w-full text-left text-sm">
+            <thead class="border-b border-slate-200 bg-slate-50 text-xs text-slate-500">
+                <tr><th class="px-3 py-2">Domain</th><th class="px-3 py-2">Art</th><th class="px-3 py-2 text-right">Rang</th><th class="px-3 py-2 text-right">Backlinks</th><th class="px-3 py-2 text-right">Verw. Domains</th><th class="px-3 py-2 text-right">davon dofollow</th><th class="px-3 py-2 text-right">Verw. Seiten</th><th class="px-3 py-2 text-right">Spam-Score</th><th class="px-3 py-2 text-right">Defekte Links</th><th class="px-3 py-2">Stand</th></tr>
+            </thead>
+            <tbody>
+                {% for r in rows %}
+                    <tr class="border-b border-slate-100 last:border-0">
+                        <td class="px-3 py-1.5">{{ r.domain }}</td>
+                        <td class="px-3 py-1.5 text-xs">{{ r.sales_channel is null ? 'Konkurrent' : 'eigene (' ~ r.sales_channel ~ ')' }}</td>
+                        <td class="px-3 py-1.5 text-right">{{ r.rank ?? '–' }}</td>
+                        <td class="px-3 py-1.5 text-right">{{ r.backlinks is null ? '–' : r.backlinks|number_format(0, ',', '.') }}</td>
+                        <td class="px-3 py-1.5 text-right">{{ r.referring_domains is null ? '–' : r.referring_domains|number_format(0, ',', '.') }}</td>
+                        <td class="px-3 py-1.5 text-right">{{ r.referring_domains_dofollow is null ? '–' : r.referring_domains_dofollow|number_format(0, ',', '.') }}</td>
+                        <td class="px-3 py-1.5 text-right">{{ r.referring_pages is null ? '–' : r.referring_pages|number_format(0, ',', '.') }}</td>
+                        <td class="px-3 py-1.5 text-right">{{ r.backlinks_spam_score ?? '–' }}</td>
+                        <td class="px-3 py-1.5 text-right">{{ r.broken_backlinks ?? '–' }}</td>
+                        <td class="px-3 py-1.5 text-xs">{{ r.fetched_at ? r.fetched_at|date('d.m.Y') : '–' }}</td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="10" class="px-3 py-4 text-center text-slate-500">Noch keine Daten.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% endblock %}

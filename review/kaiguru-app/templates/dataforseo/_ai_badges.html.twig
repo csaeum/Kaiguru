@@ -1,0 +1,6 @@
+{# KI check result of one keyword and market (`ai`, may be null). #}
+{% if ai is not null and ai.ai_overview_present %}
+    <span class="rounded bg-sky-50 px-1.5 py-0.5 text-xs text-sky-800" title="Die letzte Prüfung hat eine KI-Antwort zu diesem Keyword gefunden.">KI</span>
+    {% if ai.cited %}<span class="rounded bg-green-50 px-1.5 py-0.5 text-xs text-green-800" title="Die eigene Domain wird als Quelle zitiert.">zitiert</span>{% endif %}
+    {% if ai.competitor_domains_cited %}<span class="rounded bg-amber-50 px-1.5 py-0.5 text-xs text-amber-800" title="{{ ai.competitor_domains_cited|join(', ') }}">Konkurrent</span>{% endif %}
+{% else %}–{% endif %}

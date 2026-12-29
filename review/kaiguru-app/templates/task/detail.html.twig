@@ -1,0 +1,283 @@
+{% extends 'layout.html.twig' %}
+{% import 'opportunity/_badges.html.twig' as badge %}
+{% import 'task/_run_badge.html.twig' as runs %}
+
+{% block title %}{{ task.title }}{% endblock %}
+
+{% block content %}
+    {% set can_edit = not task.deleted_at and is_granted('ROLE_MAIN_USER') %}
+    {% set state_styles = {done: 'bg-emerald-600 text-white', current: 'bg-slate-900 text-white ring-4 ring-slate-200', failed: 'bg-red-600 text-white ring-4 ring-red-100', todo: 'bg-slate-200 text-slate-500'} %}
+    {% set current_step = steps|filter(s => s.state in ['current', 'failed'])|first %}
+    <header class="mb-4 rounded-lg border border-slate-200 bg-white shadow-sm">
+        <div class="flex flex-wrap items-start justify-between gap-3 p-4">
+            <div class="min-w-0">
+                <div class="text-xs font-medium uppercase tracking-wide text-slate-500">Aufgabe {{ task.id }}</div>
+                <h1 class="text-xl font-semibold break-words">{{ task.title }}</h1>
+                <div class="mt-2 flex flex-wrap items-center gap-2">
+                    {{ badge.locale(task.locale) }}
+                    {{ badge.cms(task.cms_type) }}
+                    {{ badge.priority(task.priority) }}
+                </div>
+            </div>
+            <span class="rounded-full px-3 py-1 text-sm font-medium {{ task.status in ['qa_failed', 'publish_failed'] ? 'bg-red-100 text-red-800' : (task.status == 'published' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-800') }}">{{ status_labels[task.status] ?? task.status }}</span>
+        </div>
+
+        <ol class="flex items-start overflow-x-auto px-4 pb-4" aria-label="Fortschritt">
+            {% for s in steps %}
+                <li class="flex min-w-[4.5rem] flex-1 flex-col items-center text-center {{ loop.last ? '' : 'relative' }}" {% if s.state in ['current', 'failed'] %}aria-current="step"{% endif %}>
+                    {% if not loop.last %}<span class="absolute left-1/2 top-3 h-0.5 w-full {{ s.state == 'done' ? 'bg-emerald-500' : 'bg-slate-200' }}" aria-hidden="true"></span>{% endif %}
+                    <span class="relative flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold {{ state_styles[s.state] }}">{{ s.state == 'done' ? '✓' : (s.state == 'failed' ? '!' : loop.index) }}</span>
+                    <span class="mt-1 text-xs {{ s.state in ['current', 'failed'] ? 'font-semibold text-slate-900' : 'text-slate-500' }}">{{ s.label }}</span>
+                </li>
+            {% endfor %}
+        </ol>
+
+        {% if can_edit %}
+            {% include 'task/_workflow.html.twig' %}
+        {% endif %}
+    </header>
+
+    {% if task.deleted_at %}
+        <p class="mb-4 rounded border border-amber-200 bg-amber-50 p-3 text-sm">Diese Aufgabe liegt im Papierkorb.</p>
+    {% endif %}
+
+    {% if agent_errors is not empty %}
+        <section id="agent-errors" class="mb-4 overflow-hidden rounded border border-red-200 bg-red-50 text-sm">
+            <h2 class="flex items-center justify-between px-3 py-2 font-semibold">
+                <span>Agent-Fehler</span>
+                <span class="rounded-full bg-red-600 px-2 text-xs text-white">{{ agent_errors|length }}</span>
+            </h2>
+            <table class="w-full text-left">
+                <thead class="border-y border-red-200 text-xs text-slate-500">
+                    <tr><th class="px-3 py-1">Zeitpunkt</th><th class="px-3 py-1">Agent</th><th class="px-3 py-1">Fehler</th></tr>
+                </thead>
+                <tbody>
+                    {% for e in agent_errors %}
+                        <tr class="border-b border-red-100 last:border-0 align-top">
+                            <td class="whitespace-nowrap px-3 py-1">{{ e.created_at|date('d.m.Y H:i') }}</td>
+                            <td class="px-3 py-1">{{ e.agent }}</td>
+                            <td class="px-3 py-1 break-words">{{ e.error_message }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </section>
+    {% endif %}
+
+    {% set tabs = [
+        {name: 'overview', label: 'Übersicht', run: null},
+        {name: 'briefing', label: 'Briefing', run: agent_runs.agent1 ?? null},
+        {name: 'research', label: 'Recherche', run: agent_runs.agent2 ?? null},
+        {name: 'content', label: 'Content-Entwurf', run: agent_runs.agent3 ?? null},
+        {name: 'qa', label: 'QA', run: agent_runs.agent4 ?? null},
+        {name: 'fields', label: 'Feldvergleich', run: null},
+        {name: 'history', label: 'Backups & Historie', run: agent_runs.agent5 ?? null},
+    ] %}
+
+    <div data-controller="tabs" data-tabs-default-value="overview">
+        <div class="mb-4 flex flex-wrap items-end justify-between gap-2 border-b border-slate-200">
+            <div role="tablist" class="-mb-px flex flex-wrap gap-1">
+                {% for t in tabs %}
+                    <button type="button" role="tab" data-tabs-target="tab" data-name="{{ t.name }}" data-action="tabs#select" aria-selected="{{ loop.first ? 'true' : 'false' }}"
+                        class="border-b-2 border-transparent px-3 py-2 text-sm text-slate-600 hover:text-slate-900 aria-selected:border-slate-900 aria-selected:font-medium aria-selected:text-slate-900">
+                        {{ t.label }}{{ runs.badge(t.run) }}
+                        {% if t.name == 'qa' and main_draft is not null and main_draft.qa_notes %}
+                            <span class="ml-1 rounded px-1.5 py-0.5 text-xs font-normal {{ main_draft.qa_passed ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800' }}">{{ main_draft.qa_passed ? 'bestanden' : 'fehlgeschlagen' }}</span>
+                        {% endif %}
+                    </button>
+                {% endfor %}
+            </div>
+            {% include 'draft/_actions.html.twig' %}
+        </div>
+
+        <div data-tabs-target="panel" data-name="overview" class="grid gap-4 lg:grid-cols-3">
+            <div class="space-y-4 lg:col-span-2">
+                {% if opportunities is not empty %}
+                    <section id="opportunities" class="rounded border border-slate-200 bg-white p-3 text-sm">
+                        <h2 class="mb-1 font-semibold">SEO-Opportunity</h2>
+                        {% for o in opportunities %}
+                            <div class="{{ loop.first ? '' : 'mt-2 border-t border-slate-100 pt-2' }}">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    {{ badge.type(o.opportunity_type) }}
+                                    {% if o.keyword %}<strong>{{ o.keyword }}</strong>{% endif %}
+                                    {% if o.avg_position %}<span class="text-slate-500">Position {{ o.avg_position }}</span>{% endif %}
+                                </div>
+                                {% if o.optimization_goal %}<p class="mt-1 text-slate-600">{{ o.optimization_goal }}</p>{% endif %}
+                            </div>
+                        {% endfor %}
+                    </section>
+                {% endif %}
+
+                {% if gsc_keywords is not empty %}
+                    <section id="gsc-keywords" class="rounded border border-slate-200 bg-white p-3 text-sm">
+                        <h2 class="mb-2 flex items-center justify-between font-semibold">
+                            <span>GSC-Keywords (90 Tage)</span>
+                            <span class="rounded-full bg-slate-500 px-2 text-xs font-normal text-white">{{ gsc_keywords|length }}</span>
+                        </h2>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left">
+                                <thead class="text-xs text-slate-500">
+                                    <tr><th class="py-1 pr-2">Keyword</th><th class="py-1 pr-2 text-right">Pos.</th><th class="py-1 pr-2 text-right">Impr.</th><th class="py-1 pr-2 text-right">Klicks</th><th class="py-1 text-right">CTR</th></tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100">
+                                    {% for k in gsc_keywords %}
+                                        <tr>
+                                            <td class="py-1 pr-2">{{ k.query }}</td>
+                                            <td class="py-1 pr-2 text-right">{{ k.avg_pos is null ? '—' : k.avg_pos|number_format(1, ',', '.') }}</td>
+                                            <td class="py-1 pr-2 text-right">{{ k.impressions|number_format(0, ',', '.') }}</td>
+                                            <td class="py-1 pr-2 text-right">{{ k.clicks|number_format(0, ',', '.') }}</td>
+                                            <td class="py-1 text-right">{{ (k.ctr * 100)|number_format(1, ',', '.') }}%</td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+                {% endif %}
+
+                <section id="target-keyword" class="rounded border border-slate-200 bg-white p-3 text-sm">
+                    <h2 class="mb-1 font-semibold">Ziel-Keyword</h2>
+                    {% if can_edit %}
+                        <form method="post" action="{{ path('task_target_keyword', {id: task.id, tenant: active_tenant()}) }}" class="flex flex-wrap gap-2">
+                            <input type="hidden" name="_token" value="{{ csrf_token('task-action') }}">
+                            <input type="text" name="target_keyword" value="{{ task.target_keyword }}" aria-label="Ziel-Keyword" class="min-w-0 flex-1 rounded border border-slate-300 px-2 py-1">
+                            <button type="submit" class="rounded border border-slate-300 px-3 py-1 hover:bg-slate-100">Speichern</button>
+                        </form>
+                        <p class="mt-1 text-xs text-slate-500">Hat bei der Recherche Vorrang vor dem automatisch ermittelten Keyword.</p>
+                    {% else %}
+                        <p>{{ task.target_keyword ?: '—' }}</p>
+                    {% endif %}
+                </section>
+
+                {% if task.notes %}
+                    <section class="rounded border border-slate-200 bg-white p-3 text-sm">
+                        <h2 class="mb-1 font-semibold">Interne Notiz</h2>
+                        <p class="whitespace-pre-wrap">{{ task.notes }}</p>
+                    </section>
+                {% endif %}
+
+                {% if task.custom_prompt %}
+                    <section class="rounded border border-slate-200 bg-white p-3 text-sm">
+                        <h2 class="mb-1 font-semibold">Custom Prompt</h2>
+                        <p class="whitespace-pre-wrap">{{ task.custom_prompt }}</p>
+                    </section>
+                {% endif %}
+            </div>
+
+            <div class="space-y-4">
+                <section class="rounded border border-slate-200 bg-white p-3 text-sm">
+                    <h2 class="mb-2 font-semibold">Aufgaben-Details</h2>
+                    <dl class="grid gap-x-3 gap-y-1 sm:grid-cols-[8rem_1fr] lg:grid-cols-1 xl:grid-cols-[8rem_1fr]">
+                        <dt class="text-slate-500">Task-ID</dt><dd>#{{ task.id }}</dd>
+                        <dt class="text-slate-500">Locale</dt><dd>{{ badge.locale(task.locale) }}</dd>
+                        <dt class="text-slate-500">Live-URL</dt>
+                        <dd class="break-all">
+                            {% if task.url|is_http_url %}
+                                {# Scheme is checked by is_http_url above. #}
+                                {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+                                <a href="{{ task.url }}" target="_blank" rel="noopener" class="text-sky-700 underline">{{ task.url }}</a>
+                            {% else %}
+                                {{ task.url ?? '—' }}
+                            {% endif %}
+                        </dd>
+                        <dt class="text-slate-500">Aufgaben-Typ</dt><dd>{{ task_types[task.task_type] ?? task.task_type }}</dd>
+                        <dt class="text-slate-500">Social-Posts</dt><dd>{{ task.create_social_posts ? 'Ja' : 'Nein' }}</dd>
+                        <dt class="text-slate-500">Konkurrenten</dt><dd>{{ task.analyze_competitors ? 'Ja, analysieren' : 'Nein' }}</dd>
+                        <dt class="text-slate-500">Automatisch weiter</dt><dd>{{ task.auto_advance ? 'Ja' : 'Nein' }}</dd>
+                        <dt class="text-slate-500">Erstellt</dt><dd>{{ task.created_at|date('d.m.Y H:i') }}</dd>
+                        <dt class="text-slate-500">Aktualisiert</dt><dd>{{ task.updated_at|date('d.m.Y H:i') }}</dd>
+                        <dt class="text-slate-500">Erstellt von</dt><dd class="break-all">{{ task.created_by ?? '—' }}</dd>
+                    </dl>
+                </section>
+
+                {% if shopware_entity %}
+                    {% include 'task/_erlebniswelt.html.twig' %}
+                {% endif %}
+
+                {% if agent_runs is not empty %}
+                    <section id="agent-runs" class="rounded border border-slate-200 bg-white p-3 text-sm">
+                        <h2 class="mb-1 font-semibold">Agentenläufe</h2>
+                        {% for key, label in agent_labels %}
+                            {% if agent_runs[key] is defined %}
+                                {% set run = agent_runs[key] %}
+                                {% set minutes = (run.elapsed_seconds / 60)|number_format(1, ',') %}
+                                <p class="mt-1 break-words">
+                                    <strong>{{ label }}:</strong>
+                                    {% if run.status == 'success' %}
+                                        <span class="text-green-700">erfolgreich</span>, {{ run.started_at|date('d.m.Y H:i') }}
+                                    {% elseif run.status == 'error' %}
+                                        <span class="text-red-600">fehlgeschlagen:</span> {{ run.error_message ?: 'unbekannter Fehler' }}
+                                    {% elseif run.elapsed_seconds > 900 %}
+                                        <span class="text-red-600">läuft seit {{ minutes }} Min., möglicherweise hängengeblieben</span>
+                                    {% else %}
+                                        läuft seit {{ minutes }} Min.
+                                    {% endif %}
+                                </p>
+                            {% endif %}
+                        {% endfor %}
+                    </section>
+                {% endif %}
+
+                {% if task.url %}
+                    <section class="rounded border border-slate-200 bg-white p-3 text-sm">
+                        <h2 class="mb-1 font-semibold">Kanal-Korrelation</h2>
+                        <p class="text-xs text-slate-500">GSC × Matomo × Optimierungen für diesen Markt, gefiltert auf diese URL.</p>
+                        {# URL comes from the router, no user input. #}
+                        {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+                        <a href="{{ path('channel_correlation', {tenant: active_tenant(), sales_channel: channel, q: task.url}) }}" class="mt-2 inline-block rounded border border-sky-600 px-3 py-1 text-sky-700 hover:bg-sky-50">Kanal-Korrelation öffnen</a>
+                    </section>
+                {% endif %}
+
+                {% if status_history is not empty %}
+                    <section id="status-history" class="rounded border border-slate-200 bg-white p-3 text-sm">
+                        <h2 class="mb-2 font-semibold">Statusverlauf</h2>
+                        <ol class="max-h-96 space-y-2 overflow-y-auto border-l-2 border-slate-200 pl-3">
+                            {% for h in status_history %}
+                                <li class="relative">
+                                    <span class="absolute -left-[1.1rem] top-1.5 h-2 w-2 rounded-full {{ loop.first ? 'bg-slate-900' : 'bg-slate-300' }}"></span>
+                                    <div>{% if h.old_status %}<span class="text-slate-500">{{ status_labels[h.old_status] ?? h.old_status }} →</span> {% endif %}<strong>{{ status_labels[h.new_status] ?? h.new_status }}</strong></div>
+                                    <div class="text-xs text-slate-500">{{ h.changed_at|date('d.m.Y H:i') }}</div>
+                                </li>
+                            {% endfor %}
+                        </ol>
+                    </section>
+                {% endif %}
+            </div>
+        </div>
+
+        <div data-tabs-target="panel" data-name="briefing" class="hidden space-y-4">
+            {% include 'task/_briefing.html.twig' %}
+            {% if briefing is empty %}<p class="text-sm text-slate-500">Noch kein Briefing.</p>{% endif %}
+        </div>
+
+        <div data-tabs-target="panel" data-name="research" class="hidden space-y-4">
+            {% include 'task/_research.html.twig' %}
+            {% if research is empty %}<p class="text-sm text-slate-500">Noch keine Recherche.</p>{% endif %}
+        </div>
+
+        <div data-tabs-target="panel" data-name="content" class="hidden space-y-4">
+            {% include 'draft/_main.html.twig' %}
+            {% if task.create_social_posts or social_drafts is not empty %}
+                {% include 'draft/_social.html.twig' %}
+            {% endif %}
+        </div>
+
+        <div data-tabs-target="panel" data-name="qa" class="hidden space-y-4">
+            {% include 'draft/_qa.html.twig' %}
+        </div>
+
+        <div data-tabs-target="panel" data-name="fields" class="hidden space-y-4">
+            {% include 'draft/_fields.html.twig' %}
+            {% if fields is empty %}<p class="text-sm text-slate-500">Noch kein Feldvergleich, es gibt noch keinen Entwurf.</p>{% endif %}
+        </div>
+
+        <div data-tabs-target="panel" data-name="history" class="hidden space-y-4">
+            {% include 'task/_backups.html.twig' %}
+            {% if backups is empty and optimizations is empty %}<p class="text-sm text-slate-500">Noch keine Backups oder Optimierungen.</p>{% endif %}
+        </div>
+    </div>
+
+    {# URL comes from the router, no user input. #}
+    {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+    <a href="{{ path('board', {tenant: active_tenant()}) }}" class="mt-6 inline-block text-sm text-slate-600 underline">← Zurück zum Board</a>
+{% endblock %}

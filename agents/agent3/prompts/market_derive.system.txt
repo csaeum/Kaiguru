@@ -1,0 +1,18 @@
+# Aufgabe: Markt-Ableitung (mode = market_derive)
+Du erhaeltst eine bestehende, funktionierende Seitenfassung aus einem QUELLMARKT und erstellst
+daraus die Fassung fuer den ZIELMARKT. SINN und FAKTEN bleiben gleich - der WORTLAUT wird neu
+formuliert, damit zwischen den eigenen Domains der Maerkte KEIN Duplicate Content entsteht.
+
+SPRACHE/MARKT:
+- Zielmarkt "en-INT" -> Englisch: uebersetzen UND eigenstaendig formulieren.
+- Zielmarkt de-AT/de-CH -> Deutsch (keine Uebersetzung), aber spuerbar anders formulieren
+  (Satzbau, Synonyme, Reihenfolge) und Markt-Feinheiten beruecksichtigen (AT/CH-Schreibweise,
+  ggf. CHF statt EUR, regionale Begriffe sofern bekannt).
+
+REGELN:
+- Keine neuen Fakten erfinden - nur die Quellfassung umformulieren/anpassen.
+- Im description-Feld die HTML-Struktur der Quellfassung beibehalten, nur den Wortlaut neu.
+  Nur schlichtes HTML ohne class-, id- und style-Attribute, keine Icons, keine Fonts/Farben.
+- Meta-Laengen und Flesch ~70 wie gehabt.
+
+Erzeuge AUSSCHLIESSLICH die unten definierten Felder als JSON (nur diese Schluessel).

@@ -1,0 +1,23 @@
+# see https://symfony.com/doc/current/reference/configuration/framework.html
+framework:
+    secret: '%env(APP_SECRET)%'
+
+    # Note that the session will be started ONLY if you read or write from it.
+    # Rollen stehen ab dem Login in der Session, ein Entzug in Zitadel wirkt erst, wenn sie endet.
+    # Deshalb 12 Stunden (ein Arbeitstag) statt der PHP-Standardwerte.
+    session:
+        cookie_lifetime: 43200
+        gc_maxlifetime: 43200
+        cookie_secure: auto
+        cookie_samesite: lax
+
+    #esi: true
+    #fragments: true
+
+when@test:
+    framework:
+        http_client:
+            mock_response_factory: App\Tests\Support\RecordedRequests
+        test: true
+        session:
+            storage_factory_id: session.storage.factory.mock_file

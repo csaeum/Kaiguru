@@ -1,0 +1,39 @@
+{% extends 'layout.html.twig' %}
+
+{% block title %}Markt-Profile{% endblock %}
+
+{% block content %}
+    {% set token = csrf_token('market-profile') %}
+    {% set tenant = active_tenant() %}
+    <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <h1 class="text-xl font-semibold">Markt-Profile</h1>
+        {% include 'settings/_tabs.html.twig' with {active_tab: 'markets'} %}
+    </div>
+
+    {% for p in profiles %}
+        <section id="market-{{ p.locale }}" class="mb-4 rounded border border-slate-200 bg-white">
+            <header class="flex items-center justify-between border-b border-slate-200 px-3 py-2">
+                <h2 class="font-semibold">{{ p.locale }}</h2>
+                <span class="text-xs text-slate-500">aktualisiert {{ p.updated_at ? p.updated_at|date('d.m.Y H:i') : '–' }}</span>
+            </header>
+            {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+            <form method="post" action="{{ path('settings_market_save', {tenant: tenant}) }}" class="grid gap-3 p-3">
+                <input type="hidden" name="_token" value="{{ token }}">
+                <input type="hidden" name="locale" value="{{ p.locale }}">
+                <label class="grid gap-1 text-sm font-semibold">
+                    <span>Markt-Hinweis <span class="font-normal text-slate-500">(landesspezifische Anweisungen an die KI)</span></span>
+                    <textarea name="extra_prompt" rows="3" class="rounded border border-slate-300 px-2 py-1 text-sm font-normal">{{ p.extra_prompt }}</textarea>
+                </label>
+                <label class="grid gap-1 text-sm font-semibold">
+                    <span>Glossar <span class="font-normal text-slate-500">(pro Zeile: Standardbegriff | regionaler Begriff)</span></span>
+                    <textarea name="glossary" rows="4" class="rounded border border-slate-300 px-2 py-1 font-mono text-xs font-normal">{{ p.glossary_text }}</textarea>
+                </label>
+                <div><button type="submit" class="rounded bg-slate-900 px-3 py-1 text-sm text-white hover:bg-slate-700">Speichern</button></div>
+            </form>
+        </section>
+    {% else %}
+        <p class="rounded border border-sky-200 bg-sky-50 p-3 text-sm">Für diesen Mandanten gibt es noch keine Markt-Profile.</p>
+    {% endfor %}
+
+    <p class="text-xs text-slate-500"><strong>Markt-Profile (Ebene 2 von 3):</strong> Diese Einstellungen setzt Agent 3 bei jeder Generierung automatisch in den System-Prompt ein, zwischen Projekt-Prompt und Inhaltstyp-Prompt. Sie wirken beim nächsten Lauf, ein Neustart ist nicht nötig. Siehe auch die Prompt-Texte.</p>
+{% endblock %}

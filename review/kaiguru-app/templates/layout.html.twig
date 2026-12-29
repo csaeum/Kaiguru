@@ -1,0 +1,183 @@
+{% extends 'base.html.twig' %}
+{% import '_partials/icon.html.twig' as i %}
+
+{# One entry of the icon rail. A flyout entry opens a menu to the right, a plain one is a link. #}
+{% macro rail_link(route, label, icon, tenant, active) %}
+    {% import '_partials/icon.html.twig' as i %}
+    {# URL comes from the router, no user input. #}
+    {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+    <a class="rail-item{{ active ? ' active' : '' }}" href="{{ path(route, {tenant: tenant}) }}" title="{{ label }}">{{ i.icon(icon) }}<span>{{ label }}</span></a>
+{% endmacro %}
+
+{# Non-clickable label between two groups of entries. #}
+{% macro rail_section(label) %}
+    <div class="rail-section" role="presentation">{{ label }}</div>
+{% endmacro %}
+
+{# An item is a link (route + label), a heading (heading) or a placeholder without route (label + hint). #}
+{% macro rail_flyout(label, icon, items, tenant, current) %}
+    {% import '_partials/icon.html.twig' as i %}
+    {% set routes = items|filter(item => item.route is defined)|map(item => item.route) %}
+    <div data-controller="dropdown" data-dropdown-placement-value="end">
+        <a class="rail-item{{ current in routes ? ' active' : '' }}" href="#" role="button" aria-haspopup="true" aria-expanded="false" title="{{ label }}" data-dropdown-target="trigger" data-action="dropdown#toggle">{{ i.icon(icon) }}<span>{{ label }}</span></a>
+        <ul class="fixed z-50 min-w-52 rounded-md border border-[#e2dfde] bg-white py-1 text-sm shadow-lg" data-dropdown-target="menu" hidden>
+            {% for item in items %}
+                <li{% if item.heading is defined and not loop.first %} class="mt-1 border-t border-[#e2dfde]"{% endif %}>
+                    {% if item.heading is defined %}
+                        <span class="block px-4 pt-2 pb-1 text-xs font-semibold tracking-wide text-slate-500 uppercase">{{ item.heading }}</span>
+                    {% elseif item.route is defined %}
+                        {# URL comes from the router, no user input. #}
+                        {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+                        <a class="block px-4 py-1.5 hover:bg-slate-100 {{ current == item.route ? 'font-semibold text-brand' : 'text-slate-800' }}" href="{{ path(item.route, {tenant: tenant}) }}">{{ item.label }}</a>
+                    {% else %}
+                        <span class="block cursor-not-allowed px-4 py-1.5 text-slate-400" title="{{ item.hint }}">{{ item.label }} <span class="text-xs">(folgt)</span></span>
+                    {% endif %}
+                </li>
+            {% endfor %}
+        </ul>
+    </div>
+{% endmacro %}
+{% import _self as nav %}
+
+{% block body %}
+    {% set tenant = active_tenant() %}
+    {% set nav_current = app.current_route %}
+    {% set nav_admin = is_granted('ROLE_ADMIN') %}
+    {% set nav_project_admin = is_granted('ROLE_PROJECT_ADMIN') %}
+    {% set nav_tenants = available_tenants() %}
+    <div class="flex min-h-screen flex-col">
+        <header class="sticky top-0 z-30 flex h-[60px] shrink-0 items-center gap-3 border-b border-[#e2dfde] bg-white px-5">
+            {# URL comes from the router, no user input. #}
+            {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+            <a class="flex h-10 max-w-[170px] items-center" href="{{ path('opportunities', {tenant: tenant}) }}">
+                <img src="{{ asset('images/logo.jpeg') }}" alt="Web-SEO-Consulting" class="block h-auto max-h-10 w-auto max-w-[170px] object-contain">
+            </a>
+            {% if nav_tenants|length > 1 %}
+                <div data-controller="dropdown">
+                    <button type="button" class="rounded border border-[#e2dfde] px-3 py-1 text-xs font-semibold tracking-wide text-slate-600 uppercase hover:bg-slate-50" aria-haspopup="true" aria-expanded="false" data-dropdown-target="trigger" data-action="dropdown#toggle">{{ tenant }} <span aria-hidden="true">▾</span></button>
+                    <ul class="fixed z-50 min-w-40 rounded-md border border-[#e2dfde] bg-white py-1 text-sm shadow-lg" data-dropdown-target="menu" hidden>
+                        {% for slug in nav_tenants %}
+                            <li>
+                                {# URL comes from the router, no user input. #}
+                                {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+                                <a class="block px-4 py-1.5 hover:bg-slate-100 {{ slug == tenant ? 'font-semibold text-brand' : 'text-slate-800' }}" href="{{ path(nav_current, app.current_route_parameters|merge({tenant: slug})) }}">{{ slug }}</a>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            {% else %}
+                <span class="text-sm font-semibold tracking-wide text-slate-500 uppercase">{{ tenant }}</span>
+            {% endif %}
+            <div class="grow"></div>
+
+            {% if nav_project_admin %}
+                <div data-controller="dropdown">
+                    <button type="button" class="rounded border border-[#e2dfde] px-3 py-1 text-sm text-slate-600 hover:bg-slate-50" aria-haspopup="true" aria-expanded="false" data-dropdown-target="trigger" data-action="dropdown#toggle">Admin <span aria-hidden="true">▾</span></button>
+                    <ul class="fixed z-50 min-w-48 rounded-md border border-[#e2dfde] bg-white py-1 text-sm shadow-lg" data-dropdown-target="menu" hidden>
+                        {% if nav_admin %}
+                            {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+                            <li><a class="block px-4 py-1.5 hover:bg-slate-100 {{ nav_current == 'pipeline_health' ? 'font-semibold text-brand' : 'text-slate-800' }}" href="{{ path('pipeline_health', {tenant: tenant}) }}">Cronjob-Status</a></li>
+                        {% endif %}
+                        {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+                        <li><a class="block px-4 py-1.5 hover:bg-slate-100 {{ nav_current starts with 'admin_' ? 'font-semibold text-brand' : 'text-slate-800' }}" href="{{ path('admin_tenants', {tenant: tenant}) }}">Mandanten</a></li>
+                    </ul>
+                </div>
+            {% endif %}
+
+            <div data-controller="dropdown">
+                <button type="button" class="flex items-center gap-2 rounded border border-[#e2dfde] px-2 py-1 text-sm hover:bg-slate-50" aria-haspopup="true" aria-expanded="false" data-dropdown-target="trigger" data-action="dropdown#toggle">
+                    <span class="inline-flex size-[26px] items-center justify-center rounded-full bg-brand-green text-xs font-bold text-white">{{ (app.user.name ?: '?')|first|upper }}</span>
+                    <span class="hidden md:inline">{{ app.user.name }}</span>
+                    <span aria-hidden="true">▾</span>
+                </button>
+                <ul class="fixed z-50 min-w-40 rounded-md border border-[#e2dfde] bg-white py-1 text-sm shadow-lg" data-dropdown-target="menu" hidden>
+                    {# URL comes from the router, no user input. #}
+                    {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+                    <li><a class="block px-4 py-1.5 text-slate-800 hover:bg-slate-100" href="{{ logout_path() }}">Abmelden</a></li>
+                </ul>
+            </div>
+        </header>
+
+        <div class="flex min-h-0 flex-1" data-controller="sidebar">
+            <nav class="sidebar" aria-label="Hauptmenü">
+                <button type="button" class="rail-toggle" title="Menü ein-/ausklappen" aria-label="Menü ein-/ausklappen" data-action="sidebar#toggle">{{ i.icon('chevron-right') }}</button>
+
+                {% if is_granted('ROLE_MAIN_USER') %}
+                    {{ nav.rail_link('task_new', 'Neue Aufgabe', 'plus-circle', tenant, nav_current == 'task_new') }}
+                {% endif %}
+                {{ nav.rail_link('summary', 'Übersicht', 'home', tenant, nav_current == 'summary') }}
+                {{ nav.rail_link('opportunities', 'Opportunities', 'trending-up', tenant, nav_current in ['opportunities', 'opportunity_detail']) }}
+                {{ nav.rail_flyout('Board', 'layout', [{route: 'board', label: 'Board'}, {route: 'published', label: 'Veröffentlicht'}], tenant, nav_current) }}
+
+                <div class="rail-divider"></div>
+
+                {{ nav.rail_link('products', 'Produkte', 'package', tenant, nav_current in ['products', 'product_detail']) }}
+                {{ nav.rail_link('categories', 'Kategorien', 'folder', tenant, nav_current in ['categories', 'category_detail']) }}
+
+                {# "Analyse" is only a label, the pages sit in three groups below it. #}
+                {{ nav.rail_section('Analyse') }}
+                {{ nav.rail_flyout('Auswertungen', 'bar-chart', [
+                    {route: 'channel_correlation', label: 'Kanal-Korrelation'},
+                    {route: 'visibility_compare', label: 'Sichtbarkeit'},
+                    {route: 'content_cluster', label: 'Content-Cluster'},
+                    {route: 'content_hierarchy', label: 'Content-Hierarchie'},
+                    {route: 'structured_data', label: 'Strukturierte Daten'},
+                    {route: 'crawl_export', label: 'Crawl-Export'},
+                    {route: 'technical_seo', label: 'Technisches SEO'},
+                    {route: 'impact', label: 'Wirkung'},
+                ], tenant, nav_current) }}
+                {% set nav_tools = [
+                    {route: 'search_console', label: 'Search Console'},
+                    {route: 'matomo', label: 'Matomo'},
+                    {route: 'shopware', label: 'Shopware'},
+                    {heading: 'Google Ads'},
+                    {route: 'ads', label: 'Übersicht'},
+                    {route: 'ads_campaigns', label: 'Kampagnen'},
+                    {route: 'ads_keywords', label: 'Keywords'},
+                    {route: 'ads_overlap', label: 'Overlap'},
+                    {heading: 'DataForSEO'},
+                    {route: 'dataforseo', label: 'Übersicht'},
+                    {route: 'dataforseo_keywords', label: 'Keywords'},
+                    {route: 'dataforseo_gaps', label: 'Lücken'},
+                    {route: 'dataforseo_backlinks', label: 'Backlinks'},
+                    {route: 'dataforseo_lost', label: 'Verlorene Links'},
+                    {route: 'dataforseo_ideas', label: 'Ideen'},
+                ] %}
+                {% if nav_admin %}
+                    {% set nav_tools = nav_tools|merge([{route: 'dataforseo_costs', label: 'Kosten'}]) %}
+                {% endif %}
+                {{ nav.rail_flyout('Tools', 'tool', nav_tools, tenant, nav_current) }}
+                {{ nav.rail_flyout('KI-Analysen', 'cpu', [
+                    {route: 'search_console_ai', label: 'Search Console: KI'},
+                    {route: 'dataforseo_ai', label: 'DataForSEO: KI'},
+                ], tenant, nav_current) }}
+                {% if nav_project_admin %}
+                    <div class="rail-divider"></div>
+                    {{ nav.rail_link('competitors', 'Konkurrenten', 'search', tenant, nav_current == 'competitors') }}
+                {% endif %}
+
+                <div class="rail-spacer"></div>
+
+                {{ nav.rail_flyout('Einstellungen', 'settings', nav_project_admin ? [
+                    {route: 'settings_prompts', label: 'Prompts'},
+                    {route: 'field_control', label: 'Feldsteuerung'},
+                    {route: 'trash', label: 'Papierkorb'},
+                ] : [
+                    {route: 'trash', label: 'Papierkorb'},
+                ], tenant, nav_current) }}
+
+                <div class="rail-version" title="Version {{ app_version }}">{{ app_version }}</div>
+            </nav>
+
+            <main class="min-w-0 grow p-6">
+                {% set flash_styles = {success: 'border-green-200 bg-green-50', warning: 'border-amber-200 bg-amber-50', error: 'border-red-200 bg-red-50'} %}
+                {% for type, messages in app.flashes %}
+                    {% for message in messages %}
+                        <p class="mb-3 rounded border p-3 text-sm {{ flash_styles[type] ?? 'border-slate-200 bg-white' }}">{{ message }}</p>
+                    {% endfor %}
+                {% endfor %}
+                {% block content %}{% endblock %}
+            </main>
+        </div>
+    </div>
+{% endblock %}

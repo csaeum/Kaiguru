@@ -1,0 +1,125 @@
+{% extends 'layout.html.twig' %}
+{% import 'opportunity/_badges.html.twig' as badge %}
+
+{% block title %}Opportunity: {{ opp.url|url_path }}{% endblock %}
+
+{% block content %}
+    {% set tenant = active_tenant() %}
+    {% set in_cooldown = opp.cooldown_until and opp.cooldown_until > today %}
+    {% set is_gap = 'competitor_keyword_gap' in opp.opportunity_types %}
+
+    <div class="mb-4">
+        <h1 class="text-xl font-semibold break-all">{{ opp.url|url_path }}</h1>
+        <div class="mt-1 flex flex-wrap items-center gap-2 text-sm">
+            {{ badge.locale(opp.locale) }}
+            {% for t in opp.opportunity_types %}{{ badge.type(t) }}{% endfor %}
+            {{ badge.priority(opp.priority) }}
+            {{ badge.score(opp.priority_score) }}
+        </div>
+    </div>
+
+    <section class="mb-4 rounded border border-slate-200 bg-white p-3 text-sm">
+        <h2 class="mb-2 font-semibold">SEO-Opportunity</h2>
+        {% if opp.url|is_http_url %}
+            {# Scheme is checked by is_http_url above. #}
+            {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+            <a href="{{ opp.url }}" target="_blank" rel="noopener" class="break-all text-sky-700 underline">{{ opp.url }}</a>
+        {% else %}
+            <span class="break-all">{{ opp.url }}</span>
+        {% endif %}
+        {% for it in opp.opportunities %}
+            <div class="mt-2 border-t border-slate-100 pt-2">
+                <div class="flex flex-wrap items-center gap-4">
+                    {{ badge.type(it.opportunity_type) }}
+                    {% if it.keyword %}<div><small class="block text-slate-500">Keyword</small><strong>{{ it.keyword }}</strong></div>{% endif %}
+                    {% if it.avg_position %}<div><small class="block text-slate-500">Position</small><strong>{{ it.avg_position }}</strong></div>{% endif %}
+                    {% if it.impressions %}<div><small class="block text-slate-500">Impressionen</small><strong>{{ it.impressions }}</strong></div>{% endif %}
+                    {% if it.ctr %}<div><small class="block text-slate-500">CTR</small><strong>{{ (it.ctr * 100)|number_format(1, ',') }} %</strong></div>{% endif %}
+                </div>
+                {% if it.optimization_goal %}<p class="mt-1 text-slate-500">{{ it.optimization_goal }}</p>{% endif %}
+            </div>
+        {% endfor %}
+    </section>
+
+    {% if opp.active_task_id %}
+        <p class="mb-4 rounded border border-sky-200 bg-sky-50 p-3 text-sm">Dazu läuft
+            {# URL comes from the router, no user input. #}
+            {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+            <a href="{{ path('task_detail', {id: opp.active_task_id, tenant: active_tenant()}) }}" class="text-xs text-sky-700 underline">Aufgabe {{ opp.active_task_id }}</a>
+            ({{ opp.active_task_status }}).</p>
+    {% elseif in_cooldown %}
+        <p class="mb-4 rounded border border-slate-200 bg-slate-100 p-3 text-sm">Seite kürzlich optimiert, die GSC-Daten sind noch nicht aktualisiert. Beobachtung bis {{ opp.cooldown_until|date('d.m.Y') }}.</p>
+    {% else %}
+        {% if can_create_task and is_granted('ROLE_MAIN_USER') %}
+            <details class="mb-4 rounded border border-slate-200 bg-white p-3 text-sm">
+                <summary class="cursor-pointer font-medium">Aufgabe anlegen</summary>
+                {% include 'opportunity/_accept_form.html.twig' with {opp: opp, cms_types: cms_types, locales: locales, tab: tab} only %}
+            </details>
+        {% elseif not can_create_task %}
+            <p class="mb-4 rounded border border-sky-200 bg-sky-50 p-3 text-sm">Technische Fehler werden an der Seite oder im Shop behoben. Hier entsteht keine Textaufgabe.</p>
+        {% endif %}
+        {% if is_granted('ROLE_MAIN_USER') %}
+        <form method="post" action="{{ path('opportunity_ignore', {id: opp.opp_ids|first, tenant: tenant, gruppe: tab}) }}" class="mb-4">
+            <input type="hidden" name="_token" value="{{ csrf_token('opportunity-ignore') }}">
+            <input type="hidden" name="opp_ids" value="{{ opp.opp_ids|join(',') }}">
+            <button type="submit" class="rounded border border-slate-300 bg-white px-3 py-1 text-sm hover:bg-slate-100">Ignorieren</button>
+        </form>
+        {% endif %}
+    {% endif %}
+
+    {% if gsc_keywords is empty %}
+        <p class="mb-4 rounded border border-amber-200 bg-amber-50 p-3 text-sm">Keine GSC-Daten für diese URL und Locale gefunden.</p>
+    {% else %}
+        <section class="mb-4 overflow-x-auto rounded border border-slate-200 bg-white">
+            <h2 class="p-3 text-sm font-semibold">GSC-Keywords (90 Tage)</h2>
+            <table id="gsc-keywords" class="w-full text-left text-sm">
+                <thead class="bg-slate-100">
+                    <tr><th class="px-2 py-1">Keyword</th><th class="px-2 py-1 text-right">Pos.</th><th class="px-2 py-1 text-right">Impr.</th><th class="px-2 py-1 text-right">Klicks</th><th class="px-2 py-1 text-right">CTR</th></tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for k in gsc_keywords %}
+                        <tr>
+                            <td class="px-2 py-1">{{ k.query }}</td>
+                            <td class="px-2 py-1 text-right">{{ k.avg_pos }}</td>
+                            <td class="px-2 py-1 text-right">{{ k.impressions }}</td>
+                            <td class="px-2 py-1 text-right">{{ k.clicks }}</td>
+                            <td class="px-2 py-1 text-right">{{ (k.ctr * 100)|number_format(1, ',') }} %</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </section>
+    {% endif %}
+
+    {% if optimizations is not empty %}
+        <section class="mb-4 overflow-x-auto rounded border border-slate-200 bg-white">
+            <h2 class="p-3 text-sm font-semibold">Optimierungen dieser URL (alle Locales)</h2>
+            <table id="optimizations" class="w-full text-left text-sm">
+                <thead class="bg-slate-100">
+                    <tr><th class="px-2 py-1">Datum</th><th class="px-2 py-1">Locale</th><th class="px-2 py-1">Aufgabe</th><th class="px-2 py-1">Geänderte Felder</th><th class="px-2 py-1 text-right">Position davor</th><th class="px-2 py-1 text-right">Position jetzt</th></tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for o in optimizations %}
+                        <tr>
+                            <td class="px-2 py-1">{{ o.optimized_at|date('d.m.Y H:i') }}</td>
+                            <td class="px-2 py-1">{{ badge.locale(o.locale) }}</td>
+                            <td class="px-2 py-1">{{ o.task_id }}</td>
+                            <td class="px-2 py-1">{{ o.fields_changed }}</td>
+                            <td class="px-2 py-1 text-right">{{ o.position_before ?? '—' }}</td>
+                            <td class="px-2 py-1 text-right">
+                                {{ o.position_now ?? '—' }}
+                                {% if o.position_now is not null and o.position_before is not null %}
+                                    {% if o.position_now < o.position_before %}<span class="text-green-700">▲</span>{% elseif o.position_now > o.position_before %}<span class="text-red-600">▼</span>{% endif %}
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </section>
+    {% endif %}
+
+    {# URL comes from the router, no user input. #}
+    {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+    <a href="{{ path('opportunities', {tenant: tenant, gruppe: tab}) }}" class="text-sm text-slate-600 underline">Zurück zu den Opportunities</a>
+{% endblock %}

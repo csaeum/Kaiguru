@@ -1,0 +1,25 @@
+Locale/Markt: {{locale}}
+Kategorie/Seite: {{title}}
+Hauptkeyword (SEO-Ziel): {{primary_keyword}}
+Optimierungsziel: {{optimization_goal}}
+Weitere Zielkeywords (Striking Distance / Longtails): {{target_keywords}}
+CTR-Schwaechen (hohe Impressions, niedrige CTR): {{ctr_leaks}}
+
+Aktueller Inhalt der Seite (Quelle fuer Fakten):
+{{current_content}}
+
+{{headings_reserved}}
+
+{{term_context}}
+
+{{internal_link_context}}
+
+{{competitor_context}}
+
+{{content_gap_context}}
+
+{{search_intent_context}}
+
+{{ai_visibility_context}}
+
+{{custom_prompt}}

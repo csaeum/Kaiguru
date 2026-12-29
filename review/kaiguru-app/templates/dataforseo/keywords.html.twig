@@ -1,0 +1,82 @@
+{% extends 'layout.html.twig' %}
+
+{% block title %}DataForSEO: Keywords{% endblock %}
+
+{% block content %}
+    {% set tenant = active_tenant() %}
+    {% set base = {tenant: tenant, source: source, basis: potential ? 'potential' : 'current', sort: sort, limit: limit, competitor: selected} %}
+    <h1 class="mb-1 text-xl font-semibold">DataForSEO: Keywords</h1>
+    <p class="mb-3 text-sm text-slate-500">Rankende Keywords aller Märkte. Ein Keyword in mehreren Märkten steht als mehrere Zeilen direkt untereinander. „Potenzial“ zeigt die Keywords mit dem größten Suchvolumen, auch wenn wir dort schlecht ranken.</p>
+    {% include 'dataforseo/_nav.html.twig' with {route: 'dataforseo_keywords'} %}
+
+    <div class="mb-3 flex flex-wrap items-center gap-2 text-sm">
+        {% for value, label in {own: 'Eigene Keywords', competitor: 'Konkurrenz'} %}
+            {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+            <a href="{{ path('dataforseo_keywords', base|merge({source: value})) }}" class="rounded px-2 py-1 {{ source == value ? 'bg-slate-200 font-medium' : 'text-slate-600 hover:bg-slate-100' }}">{{ label }}</a>
+        {% endfor %}
+        <span class="mx-2 text-slate-300">|</span>
+        {% for value, label in {current: 'Aktuell', potential: 'Potenzial'} %}
+            {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+            <a href="{{ path('dataforseo_keywords', base|merge({basis: value})) }}" class="rounded px-2 py-1 {{ (potential ? 'potential' : 'current') == value ? 'bg-slate-200 font-medium' : 'text-slate-600 hover:bg-slate-100' }}">{{ label }}</a>
+        {% endfor %}
+        <span class="mx-2 text-slate-300">|</span>
+        {% for value, label in {volume: 'Suchvolumen', position: 'Position'} %}
+            {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+            <a href="{{ path('dataforseo_keywords', base|merge({sort: value})) }}" class="rounded px-2 py-1 {{ sort == value ? 'bg-slate-200 font-medium' : 'text-slate-600 hover:bg-slate-100' }}">{{ label }}</a>
+        {% endfor %}
+        <span class="mx-2 text-slate-300">|</span>
+        {% for l in limits %}
+            {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+            <a href="{{ path('dataforseo_keywords', base|merge({limit: l})) }}" class="rounded px-2 py-1 {{ l == limit ? 'bg-slate-200 font-medium' : 'text-slate-600 hover:bg-slate-100' }}">{{ l }}</a>
+        {% endfor %}
+    </div>
+
+    {% if source == 'competitor' %}
+        <form method="get" action="{{ path('dataforseo_keywords') }}" class="mb-3 flex items-center gap-2 text-sm">
+            <input type="hidden" name="tenant" value="{{ tenant }}"><input type="hidden" name="source" value="competitor">
+            <input type="hidden" name="basis" value="{{ potential ? 'potential' : 'current' }}"><input type="hidden" name="sort" value="{{ sort }}"><input type="hidden" name="limit" value="{{ limit }}">
+            <label for="competitor" class="text-slate-500">Konkurrent:</label>
+            <select id="competitor" name="competitor" class="rounded border border-slate-300 px-2 py-1" onchange="this.form.submit()">
+                {% for c in competitors %}<option value="{{ c.base_url }}" {% if c.base_url == selected %}selected{% endif %}>{{ c.competitor }} ({{ c.base_url }})</option>{% endfor %}
+            </select>
+            <noscript><button class="rounded border px-2 py-1">Anzeigen</button></noscript>
+        </form>
+    {% endif %}
+
+    <div class="overflow-x-auto rounded border border-slate-200 bg-white">
+        <table class="w-full text-left text-sm">
+            <thead class="border-b border-slate-200 bg-slate-50 text-xs text-slate-500">
+                <tr>
+                    <th class="px-3 py-2">Keyword</th><th class="px-3 py-2">Markt</th><th class="px-3 py-2 text-right">Position</th><th class="px-3 py-2 text-right">Suchvolumen</th>
+                    <th class="px-3 py-2 text-right">CPC</th><th class="px-3 py-2 text-right">Konkurrenz</th><th class="px-3 py-2">URL</th>
+                    {% if source == 'own' and not potential %}<th class="px-3 py-2">Trend</th><th class="px-3 py-2">Konkurrenten</th><th class="px-3 py-2">KI</th>{% elseif source == 'competitor' %}<th class="px-3 py-2">Bei uns</th>{% endif %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for k in keywords %}
+                    <tr class="border-b border-slate-100 last:border-0">
+                        <td class="max-w-xs truncate px-3 py-1.5" title="{{ k.keyword }}">
+                            {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+                            <a class="text-brand hover:underline" href="{{ path('dataforseo_keyword_detail', {tenant: tenant, keyword: k.keyword}) }}">{{ k.keyword }}</a>
+                        </td>
+                        <td class="px-3 py-1.5">{{ k.sales_channel }}</td>
+                        <td class="px-3 py-1.5 text-right">{{ k.position is null ? '–' : k.position }}</td>
+                        <td class="px-3 py-1.5 text-right">{{ k.search_volume is null ? '–' : k.search_volume|number_format(0, ',', '.') }}</td>
+                        <td class="px-3 py-1.5 text-right">{{ k.cpc is null ? '–' : k.cpc|number_format(2, ',', '.') ~ ' €' }}</td>
+                        <td class="px-3 py-1.5 text-right">{{ k.competition is null ? '–' : (k.competition * 100)|round ~ ' %' }}</td>
+                        <td class="max-w-xs truncate px-3 py-1.5 text-xs" title="{{ k.url }}">{{ k.url ?? '–' }}</td>
+                        {% if source == 'own' and not potential %}
+                            <td class="px-3 py-1.5 text-xs">{% if k.is_new %}neu{% elseif k.is_up %}↑ von {{ k.previous_position }}{% elseif k.is_down %}↓ von {{ k.previous_position }}{% else %}–{% endif %}</td>
+                            <td class="px-3 py-1.5 text-xs">{{ counts[k.keyword|lower] ?? 0 }}</td>
+                            <td class="px-3 py-1.5">{% include 'dataforseo/_ai_badges.html.twig' with {ai: ai[(k.keyword|lower) ~ '|' ~ k.sales_channel] ?? null} only %}</td>
+                        {% elseif source == 'competitor' %}
+                            <td class="px-3 py-1.5 text-xs">{{ k.also_own ? 'ja' : '–' }}</td>
+                        {% endif %}
+                    </tr>
+                {% else %}
+                    <tr><td colspan="10" class="px-3 py-4 text-center text-slate-500">Keine Keywords.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% endblock %}

@@ -1,0 +1,31 @@
+{% extends 'layout.html.twig' %}
+
+{% block title %}Kategorien{% endblock %}
+
+{% block content %}
+    <h1 class="mb-3 text-xl font-semibold">Kategorien <span class="text-sm font-normal text-slate-500">({{ items|length }})</span></h1>
+    {% if items is empty %}
+        <p class="text-sm text-slate-500">Keine Kategorien gefunden.</p>
+    {% else %}
+        <div class="overflow-x-auto rounded border border-slate-200 bg-white">
+            <table class="w-full text-left text-sm">
+                <thead class="bg-slate-50 text-xs text-slate-500"><tr><th class="p-2">Name</th><th class="p-2">URL</th><th class="p-2">Märkte</th><th class="p-2">Konkurrenz-URLs</th></tr></thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for c in items %}
+                        <tr class="{{ c.active ? '' : 'text-slate-400' }}">
+                            <td class="p-2">
+                                {# URL comes from the router, no user input. #}
+                                {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+                                <a href="{{ path('category_detail', {id: c.category_id, tenant: active_tenant(), sales_channel: c.first_channel}) }}" class="text-sky-700 underline">{{ c.name ?: c.category_id }}</a>
+                                {% if not c.active %}<span class="text-xs">inaktiv</span>{% endif %}
+                            </td>
+                            <td class="p-2 text-xs break-all">{{ c.url }}</td>
+                            <td class="p-2 text-xs">{{ c.channels|join(', ') }}</td>
+                            <td class="p-2">{{ c.competitor_url_count }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+{% endblock %}

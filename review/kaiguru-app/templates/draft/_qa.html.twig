@@ -1,0 +1,18 @@
+{# Expects: main_draft #}
+<section class="rounded border border-slate-200 bg-white p-3 text-sm">
+    <h2 class="mb-2 font-semibold">QA</h2>
+    {% if main_draft is null or not main_draft.qa_notes %}
+        <p class="text-slate-500">Noch keine QA.</p>
+    {% else %}
+        <div id="qa" class="rounded border p-2 {{ main_draft.qa_passed ? 'border-green-200 bg-green-50' : 'border-red-200 bg-red-50' }}">
+            <strong>QA {{ main_draft.qa_passed ? 'bestanden' : 'fehlgeschlagen' }}</strong>
+            <ul class="mt-1 list-inside list-disc text-xs">
+                {% for note in main_draft.qa_notes|split("\n") %}
+                    {% if note|trim %}
+                        <li class="{{ note starts with 'FAIL' ? 'text-red-700' : (note starts with 'WARN' ? 'text-amber-700' : 'text-green-800') }}">{{ note }}</li>
+                    {% endif %}
+                {% endfor %}
+            </ul>
+        </div>
+    {% endif %}
+</section>

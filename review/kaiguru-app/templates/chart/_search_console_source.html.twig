@@ -1,0 +1,10 @@
+{# Expects: source ('google', 'bing' or 'google_ai'), channel, period (App\Chart\Period). Shared by the Search Console pages. #}
+<div class="mb-3 flex flex-wrap items-center gap-2">
+    <span class="text-sm text-slate-500">Quelle:</span>
+    {% for key, target in {google: {route: 'search_console', label: 'Google'}, bing: {route: 'search_console', label: 'Bing'}, google_ai: {route: 'search_console_ai', label: 'Google KI'}} %}
+        {% set params = {tenant: active_tenant(), sales_channel: channel}|merge(target.route == 'search_console' ? {source: key} : {})|merge(period.query) %}
+        {# URL comes from the router, no user input. #}
+        {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+        <a href="{{ path(target.route, params) }}" class="rounded px-2 py-1 text-sm {{ key == source ? 'bg-slate-200 font-medium' : 'text-slate-600 hover:bg-slate-100' }}">{{ target.label }}</a>
+    {% endfor %}
+</div>

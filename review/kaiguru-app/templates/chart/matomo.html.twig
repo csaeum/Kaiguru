@@ -1,0 +1,91 @@
+{% extends 'layout.html.twig' %}
+
+{% macro panel(title, chart, hint) %}
+    <section class="rounded border border-slate-200 bg-white p-4">
+        <h2 class="mb-1 text-sm font-semibold">{{ title }}</h2>
+        {% if hint %}<p class="mb-1 text-xs text-slate-500">{{ hint }}</p>{% endif %}
+        {% if chart is null %}
+            <p class="py-8 text-center text-sm text-slate-500">Keine Daten im Zeitraum.</p>
+        {% else %}
+            <div style="height: 260px">{{ render_chart(chart) }}</div>
+        {% endif %}
+    </section>
+{% endmacro %}
+{% import _self as ui %}
+
+{% block title %}Matomo{% endblock %}
+
+{% block content %}
+    <h1 class="mb-1 text-xl font-semibold">Matomo</h1>
+    <p class="mb-3 text-sm text-slate-500">Besuche, KI-Sichtbarkeit und Conversions, {{ period.label }}, Markt {{ channel }}.</p>
+
+    <div class="mb-4 flex flex-wrap items-center gap-2">
+        {% for c in channels %}
+            {# URL comes from the router, no user input. #}
+            {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+            <a href="{{ path('matomo', {tenant: active_tenant(), sales_channel: c}|merge(period.query)) }}" class="rounded px-2 py-1 text-sm {{ c == channel ? 'bg-slate-200 font-medium' : 'text-slate-600 hover:bg-slate-100' }}">{{ c }}</a>
+        {% endfor %}
+    </div>
+
+    {% include 'chart/_period.html.twig' %}
+
+    <h2 class="mb-2 text-lg font-semibold">Besuche</h2>
+    <div class="grid gap-4 lg:grid-cols-2">
+        {{ ui.panel('Besuche und Unique Visitors', visits, null) }}
+        {{ ui.panel('Bounce-Rate und Aktionen pro Besuch', behaviour, null) }}
+    </div>
+
+    <h2 class="mb-2 mt-6 text-lg font-semibold">KI-Sichtbarkeit</h2>
+    <div class="grid gap-4 lg:grid-cols-2">
+        {{ ui.panel('Besuche über KI-Assistenten', referrals, 'Je Assistent, zum Beispiel ChatGPT oder Perplexity.') }}
+        {{ ui.panel('Mensch gegen KI-Agent', agents, 'Rechte Achse: Besuche durch KI-Agenten.') }}
+        {{ ui.panel('Zitier-Anteil in KI-Antworten', ai_visibility, 'Anteil der geprüften Keywords, bei denen die Domain zitiert wird (DataForSEO).') }}
+    </div>
+
+    <h3 class="mb-2 mt-4 text-sm font-semibold">Top 50 Seiten nach Chatbot-Zugriffen</h3>
+    <div class="overflow-x-auto rounded border border-slate-200 bg-white">
+        <table class="w-full text-left text-sm">
+            <thead class="border-b border-slate-200 bg-slate-50 text-xs text-slate-500">
+                <tr><th class="px-3 py-2">Chatbot</th><th class="px-3 py-2">Seite</th><th class="px-3 py-2 text-right">Zugriffe</th></tr>
+            </thead>
+            <tbody>
+                {% for r in chatbot_pages %}
+                    <tr class="border-b border-slate-100 last:border-0">
+                        <td class="px-3 py-1.5">{{ r.chatbot }}</td>
+                        <td class="max-w-xl truncate px-3 py-1.5 text-slate-500" title="{{ r.url }}">{{ r.url }}</td>
+                        <td class="px-3 py-1.5 text-right">{{ r.requests|number_format(0, ',', '.') }}</td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="3" class="px-3 py-4 text-center text-slate-500">Keine Chatbot-Zugriffe im Zeitraum.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <h2 class="mb-2 mt-6 text-lg font-semibold">Goals und Conversions</h2>
+    <div class="grid gap-4">
+        {{ ui.panel('Conversions und Umsatz (alle Goals inklusive Ecommerce)', goals, null) }}
+    </div>
+
+    <h3 class="mb-1 mt-4 text-sm font-semibold">Seitengenaue Conversions</h3>
+    <p class="mb-2 text-xs text-slate-500">Nur für URLs, die bereits optimiert wurden. Top 50.</p>
+    <div class="overflow-x-auto rounded border border-slate-200 bg-white">
+        <table class="w-full text-left text-sm">
+            <thead class="border-b border-slate-200 bg-slate-50 text-xs text-slate-500">
+                <tr><th class="px-3 py-2">URL</th><th class="px-3 py-2">Goal</th><th class="px-3 py-2 text-right">Conversions</th><th class="px-3 py-2 text-right">Umsatz</th></tr>
+            </thead>
+            <tbody>
+                {% for r in page_conversions %}
+                    <tr class="border-b border-slate-100 last:border-0">
+                        <td class="max-w-xl truncate px-3 py-1.5" title="{{ r.url }}">{{ r.url }}</td>
+                        <td class="px-3 py-1.5">{{ r.goal }}</td>
+                        <td class="px-3 py-1.5 text-right">{{ r.conversions|number_format(0, ',', '.') }}</td>
+                        <td class="px-3 py-1.5 text-right">{{ r.revenue|number_format(2, ',', '.') }} €</td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="4" class="px-3 py-4 text-center text-slate-500">Keine seitengenauen Conversions im Zeitraum.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% endblock %}

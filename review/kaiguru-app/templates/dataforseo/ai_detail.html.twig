@@ -1,0 +1,43 @@
+{% extends 'layout.html.twig' %}
+
+{% block title %}KI-Details: {{ keyword }}{% endblock %}
+
+{% block content %}
+    {% set tenant = active_tenant() %}
+    {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+    <a href="{{ path('dataforseo_ai', {tenant: tenant}) }}" class="text-sm text-slate-500 hover:underline">← zurück zur KI-Sichtbarkeit</a>
+    <h1 class="mb-3 mt-1 text-xl font-semibold">{{ keyword }} <span class="rounded border border-slate-300 px-1.5 py-0.5 text-xs font-normal">{{ channel }}</span></h1>
+
+    <p class="mb-3 rounded border border-sky-200 bg-sky-50 p-3 text-sm">
+        DataForSEO durchsucht einen großen Bestand überwachter KI-Antworten nach dem Text dieses Keywords. Das ist nicht zwingend die AI Overview, die Google bei genau dieser Suche zeigt, manche Fragen sind deshalb nur locker verwandt. Aktuell wird nur Google AI Overview geprüft, kein ChatGPT.
+    </p>
+
+    <p class="mb-4 text-sm">
+        {% if citation and citation.ai_overview_present %}
+            {% include 'dataforseo/_ai_badges.html.twig' with {ai: citation} only %}
+            {% if citation.competitor_domains_cited %}<span class="ml-2 text-xs text-slate-500">Zitiert: {{ citation.competitor_domains_cited|join(', ') }}</span>{% endif %}
+        {% elseif citation %}
+            Die letzte Prüfung hat keine KI-Antwort zu diesem Keyword gefunden. Das ist ein Ergebnis, kein Fehler.
+        {% else %}
+            Zu diesem Keyword liegt keine Prüfung vor.
+        {% endif %}
+    </p>
+
+    <h2 class="mb-2 text-lg font-semibold">KI-Antworten ({{ items|length }})</h2>
+    {% for item in items %}
+        <div class="mb-2 rounded border border-slate-200 bg-white p-3 text-sm">
+            <div class="mb-1 flex flex-wrap items-start justify-between gap-2">
+                <strong>{{ item.question ?: '–' }}</strong>
+                <span class="rounded border border-slate-300 px-1.5 py-0.5 text-xs">{{ item.model_name ?: '–' }}</span>
+            </div>
+            {% if item.answer %}<p class="mb-1 whitespace-pre-wrap text-slate-600">{{ item.answer }}</p>{% endif %}
+            {% if item.sources %}
+                <p class="text-xs"><span class="text-slate-500">Quellen:</span>
+                    {% for s in item.sources %}<span class="mr-1 rounded border border-slate-300 px-1.5 py-0.5">{{ s }}</span>{% endfor %}
+                </p>
+            {% endif %}
+        </div>
+    {% else %}
+        <p class="text-sm text-slate-500">Zu diesem Keyword sind keine Frage-und-Antwort-Daten gespeichert. Sie kommen automatisch dazu, sobald das Keyword in der wöchentlichen Prüfung dran ist.</p>
+    {% endfor %}
+{% endblock %}

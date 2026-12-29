@@ -1,0 +1,79 @@
+{% extends 'layout.html.twig' %}
+
+{% block title %}Content-Hierarchie{% endblock %}
+
+{% block content %}
+    <h1 class="mb-1 text-xl font-semibold">Content-Hierarchie</h1>
+    <p class="mb-3 text-sm text-slate-500">Wo auf der fertig gerenderten Seite liegen die wichtigen Inhalte? Gemessen wird der Abstand der Oberkante vom Seitenanfang in Pixeln, monatlich an einer festen Stichprobe je Markt und Seitentyp. Markt {{ channel }}, {{ viewports[viewport] }}{% if measured_on %}, Messung vom {{ measured_on|date('d.m.Y') }}{% endif %}.</p>
+
+    <div class="mb-3 flex flex-wrap items-center gap-2">
+        <span class="text-sm text-slate-500">Markt:</span>
+        {% for c in channels %}
+            {# URL comes from the router, no user input. #}
+            {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+            <a href="{{ path('content_hierarchy', {tenant: active_tenant(), sales_channel: c, viewport: viewport}) }}" class="rounded px-2 py-1 text-sm {{ c == channel ? 'bg-slate-200 font-medium' : 'text-slate-600 hover:bg-slate-100' }}">{{ c }}</a>
+        {% endfor %}
+        <span class="ml-4 text-sm text-slate-500">Ansicht:</span>
+        {% for key, label in viewports %}
+            {# URL comes from the router, no user input. #}
+            {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+            <a href="{{ path('content_hierarchy', {tenant: active_tenant(), sales_channel: channel, viewport: key}) }}" class="rounded px-2 py-1 text-sm {{ key == viewport ? 'bg-slate-200 font-medium' : 'text-slate-600 hover:bg-slate-100' }}">{{ label }}</a>
+        {% endfor %}
+    </div>
+
+    {% if result.sections is empty %}
+        <p class="rounded border border-slate-200 bg-white p-4 text-sm text-slate-500">Für diesen Markt liegen noch keine Messwerte vor. Die Messung läuft am 1. jedes Monats.</p>
+    {% else %}
+        <p class="mb-3 text-xs text-slate-500">
+            So lesen: Der dunkle Punkt ist der Median aller gemessenen Seiten eines Typs, der graue Balken reicht vom kleinsten bis zum größten Wert. Der senkrechte Strich ist das Ende der ersten Bildschirmseite. Der hellblaue Bereich ({{ typical_from|number_format(0, ',', '.') }} bis {{ typical_to|number_format(0, ',', '.') }} px) ist der typische Bereich zitierter Inhalte in KI-Antworten laut einer Studie. Er ist ein Richtwert und keine Grenze: weder Google noch die Studie belegen, dass tiefer liegende Inhalte schlechter abschneiden.
+        </p>
+
+        {% for s in result.sections %}
+            <section class="mb-6">
+                <h2 class="mb-1 text-lg font-semibold">{{ s.page_type }}</h2>
+                <p class="mb-2 text-xs text-slate-500">{{ s.pages }} Seiten gemessen, mittlere Seitenhöhe {{ s.page_height|number_format(0, ',', '.') }} px, erste Bildschirmseite {{ s.viewport_height|number_format(0, ',', '.') }} px.</p>
+                <div class="overflow-x-auto rounded border border-slate-200 bg-white">
+                    <table class="w-full text-left text-sm">
+                        <thead class="border-b border-slate-200 bg-slate-50 text-xs text-slate-500">
+                            <tr>
+                                <th class="px-3 py-2">Element</th>
+                                <th class="px-3 py-2 text-right">Median</th>
+                                <th class="px-3 py-2 text-right">kleinster bis größter Wert</th>
+                                <th class="px-3 py-2 text-right">gefunden</th>
+                                <th class="w-1/2 px-3 py-2">Lage auf der Seite (0 bis {{ s.page_height|number_format(0, ',', '.') }} px)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for e in s.elements %}
+                                <tr class="border-b border-slate-100 last:border-0 align-middle">
+                                    <td class="px-3 py-1.5">{{ e.label }}</td>
+                                    <td class="px-3 py-1.5 text-right {{ e.below_fold ? 'text-amber-700' : '' }}">{{ e.median is null ? '–' : (e.median|number_format(0, ',', '.') ~ ' px') }}</td>
+                                    <td class="px-3 py-1.5 text-right text-xs text-slate-600">{{ e.min is null ? '–' : (e.min|number_format(0, ',', '.') ~ ' bis ' ~ e.max|number_format(0, ',', '.')) }}</td>
+                                    <td class="px-3 py-1.5 text-right {{ e.found < e.measured ? 'text-red-700' : '' }}">{{ e.found }} von {{ e.measured }}</td>
+                                    <td class="px-3 py-1.5">
+                                        <div class="relative h-4 w-full rounded bg-slate-100">
+                                            <div class="absolute inset-y-0 bg-sky-100" style="left: {{ s.typical_from }}%; width: {{ s.typical_to - s.typical_from }}%"></div>
+                                            <div class="absolute inset-y-0 w-px bg-slate-500" style="left: {{ s.viewport_pos }}%"></div>
+                                            {% if e.median is not null %}
+                                                <div class="absolute top-1/2 h-1 -translate-y-1/2 rounded bg-slate-300" style="left: {{ e.min_pos }}%; width: {{ e.max_pos - e.min_pos }}%"></div>
+                                                <div class="absolute top-0 h-4 w-1.5 -translate-x-1/2 rounded bg-indigo-600" style="left: {{ e.pos }}%"></div>
+                                            {% endif %}
+                                        </div>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        {% endfor %}
+
+        <h2 class="mb-1 text-lg font-semibold">Auffällig weit unten</h2>
+        <p class="mb-2 text-xs text-slate-500">Seiten, bei denen ein Element mehr als doppelt so weit unten liegt wie beim Median des Seitentyps (und mindestens eine Bildschirmseite tiefer).</p>
+        {% include 'chart/_content_hierarchy_pages.html.twig' with {items: result.outliers, with_position: true, empty_text: 'Keine Auffälligkeiten.'} %}
+
+        <h2 class="mb-1 mt-6 text-lg font-semibold">Element nicht sichtbar gefunden</h2>
+        <p class="mb-2 text-xs text-slate-500">Das Element wurde auf der gemessenen Seite nicht sichtbar gefunden, obwohl es für den Seitentyp erwartet wird. Das kann heißen, dass es fehlt (zum Beispiel ein Blog-Beitrag ohne FAQ) oder dass es erst nach einem Klick erscheint (mobil liegen Beschreibung und FAQ einer Produktseite hinter einem Tab). Als erster Absatz zählt nur ein Absatz (&lt;p&gt;) mit mindestens 60 Zeichen im Hauptinhalt, Text in anderen Elementen wird nicht erkannt.</p>
+        {% include 'chart/_content_hierarchy_pages.html.twig' with {items: result.missing, with_position: false, empty_text: 'Auf allen gemessenen Seiten wurden alle erwarteten Elemente gefunden.'} %}
+    {% endif %}
+{% endblock %}

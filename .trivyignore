@@ -1,0 +1,4 @@
+# Trivy findings accepted for now. Every entry needs a reason.
+
+# The nine pipeline Dockerfiles run as root until fixed, see #344 (the five agents already run as uid 10001).
+DS-0002

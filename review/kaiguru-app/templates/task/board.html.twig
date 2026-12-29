@@ -1,0 +1,55 @@
+{% extends 'layout.html.twig' %}
+{% import 'opportunity/_badges.html.twig' as badge %}
+
+{% block title %}Board{% endblock %}
+
+{% block content %}
+    {% set tenant = active_tenant() %}
+    <div class="mb-3 flex flex-wrap items-center gap-3">
+        <h1 class="text-xl font-semibold">Aufgaben-Board</h1>
+        {# URL comes from the router, no user input. #}
+        {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+        <a href="{{ path('task_new', {tenant: tenant}) }}" class="rounded bg-slate-900 px-3 py-1 text-sm font-medium text-white hover:bg-slate-700">Neue Aufgabe</a>
+    </div>
+
+    {% include 'task/_filter.html.twig' with {route: 'board', filter: filter, locales: locales, cms_types: cms_types, with_priority: true} only %}
+
+    <div class="flex items-start gap-3 overflow-x-auto pb-3">
+        {% for status, tasks in columns %}
+            <section class="w-60 shrink-0 rounded border border-slate-200 bg-white" data-column="{{ status }}">
+                <h2 class="flex items-center justify-between border-b border-slate-200 bg-slate-100 px-2 py-1.5 text-sm font-semibold">
+                    {{ status_labels[status] }}
+                    <span class="rounded bg-slate-500 px-1.5 py-0.5 text-xs font-normal text-white">{{ tasks|length }}</span>
+                </h2>
+                <div class="flex min-h-20 flex-col gap-2 p-2">
+                    {% for t in tasks %}
+                        <article class="rounded border border-slate-200 p-2 text-sm shadow-sm">
+                            <div class="text-xs text-slate-500">{{ t.id }}</div>
+                            {# URL comes from the router, no user input. #}
+                            {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+                            <a href="{{ path('task_detail', {id: t.id, tenant: tenant}) }}" class="mb-1 block truncate font-medium hover:underline" title="{{ t.title }}">{{ t.title }}</a>
+                            <div class="flex flex-wrap gap-1">
+                                {{ badge.locale(t.locale) }}
+                                {{ badge.cms(t.cms_type) }}
+                                {% if t.create_social_posts %}<span class="rounded bg-sky-100 px-1.5 py-0.5 text-xs">Social</span>{% endif %}
+                                {% if t.priority == 'high' %}{{ badge.priority('high') }}{% endif %}
+                                {% if t.status == 'qa_failed' %}<span class="rounded bg-red-600 px-1.5 py-0.5 text-xs text-white">QA fehlgeschlagen</span>{% endif %}
+                                {% if t.status == 'publish_failed' %}<span class="rounded bg-red-600 px-1.5 py-0.5 text-xs text-white">Veröffentlichung fehlgeschlagen</span>{% endif %}
+                            </div>
+                            {% if t.siblings is not empty %}
+                                <div class="mt-1 flex flex-wrap items-center gap-1 text-xs text-slate-500" title="Weitere Locales derselben URL">
+                                    Auch:
+                                    {% for sibling in t.siblings %}
+                                        {# URL comes from the router, no user input. #}
+                                        {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+                                        <a href="{{ path('task_detail', {id: sibling.id, tenant: tenant}) }}">{{ badge.locale(sibling.locale) }}</a>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </article>
+                    {% endfor %}
+                </div>
+            </section>
+        {% endfor %}
+    </div>
+{% endblock %}

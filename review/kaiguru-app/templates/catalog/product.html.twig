@@ -1,0 +1,61 @@
+{% extends 'layout.html.twig' %}
+
+{% block title %}{{ product.name ?: product.product_id }}{% endblock %}
+
+{% block content %}
+    {% set tenant = active_tenant() %}
+    {# URL comes from the router, no user input. #}
+    {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+    <a href="{{ path('products', {tenant: tenant}) }}" class="text-sm text-slate-600 underline">Zurück zu den Produkten</a>
+    <h1 class="mt-1 mb-3 text-xl font-semibold break-words">{{ product.name ?: product.product_id }}</h1>
+    {% include 'catalog/_channels.html.twig' with {route: 'product_detail', id: id, channel: channel, channels: channels} only %}
+
+    <section class="mb-4 rounded border border-slate-200 bg-white p-3 text-sm">
+        <h2 class="mb-1 font-semibold">Shopware-Daten</h2>
+        <dl class="grid gap-x-4 gap-y-1 sm:grid-cols-[12rem_1fr]">
+            <dt class="text-slate-500">Artikelnummer</dt><dd class="font-mono text-xs">{{ product.product_number ?: '—' }}</dd>
+            <dt class="text-slate-500">Aktiv</dt><dd>{{ product.active ? 'ja' : 'nein' }}</dd>
+            <dt class="text-slate-500">Preis</dt><dd>{{ product.price_gross is null ? '—' : product.price_gross|number_format(2, ',', '.') ~ ' €' }}</dd>
+            <dt class="text-slate-500">Bestand</dt><dd>{{ product.stock ?? '—' }}</dd>
+            <dt class="text-slate-500">Stand</dt><dd>{{ product.updated_at ? product.updated_at|date('d.m.Y') : '—' }}</dd>
+            {% if product.live_url|is_http_url %}
+                <dt class="text-slate-500">Live-Seite</dt>
+                <dd>
+                    {# Scheme is checked by is_http_url above. #}
+                    {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+                    <a href="{{ product.live_url }}" target="_blank" rel="noopener" class="break-all text-sky-700 underline">{{ product.live_url }}</a>
+                </dd>
+            {% endif %}
+        </dl>
+    </section>
+
+    <section class="mb-4 rounded border border-slate-200 bg-white p-3 text-sm">
+        <h2 class="mb-2 font-semibold">Pflegedaten für {{ channel }}</h2>
+        {% set may_edit = is_granted('ROLE_MAIN_USER') %}
+        <form method="post" action="{{ path('product_save', {id: id, tenant: tenant}) }}" class="grid gap-3">
+            <input type="hidden" name="_token" value="{{ csrf_token('catalog') }}">
+            <input type="hidden" name="sales_channel" value="{{ channel }}">
+            <label class="grid gap-1">Bilder-URLs, eine je Zeile
+                <textarea {% if not may_edit %}readonly {% endif %}name="image_urls" rows="4" class="rounded border border-slate-300 px-2 py-1 font-mono text-xs">{{ product.image_urls|join("\n") }}</textarea>
+            </label>
+            <label class="grid gap-1">PDF-Adressen oder -Pfade, einer je Zeile
+                <textarea {% if not may_edit %}readonly {% endif %}name="pdf_paths" rows="3" class="rounded border border-slate-300 px-2 py-1 font-mono text-xs">{{ product.pdf_paths|join("\n") }}</textarea>
+            </label>
+            <label class="grid gap-1">Hinweis für die KI
+                <textarea {% if not may_edit %}readonly {% endif %}name="notes" rows="3" class="rounded border border-slate-300 px-2 py-1">{{ product.notes }}</textarea>
+            </label>
+            <label class="grid gap-1">KI-Hinweise und fehlende Daten
+                <textarea {% if not may_edit %}readonly {% endif %}name="missing_data_hints" rows="3" class="rounded border border-slate-300 px-2 py-1">{{ product.missing_data_hints }}</textarea>
+                <span class="text-xs text-slate-500">Geht in den Prompt, sobald für dieses Produkt in diesem Markt eine Aufgabe entsteht. Bilder, PDFs und der Hinweis oben gehen beim nächsten Briefing mit.</span>
+            </label>
+            <div class="flex flex-wrap items-center gap-3">
+                {% if may_edit %}
+                    <button type="submit" class="rounded bg-slate-900 px-3 py-1.5 font-medium text-white hover:bg-slate-700">Speichern</button>
+                {% endif %}
+                {% if product.saved_at %}<span class="text-xs text-slate-500">Zuletzt gespeichert: {{ product.saved_at|date('d.m.Y H:i') }}</span>{% endif %}
+            </div>
+        </form>
+    </section>
+
+    {% include 'catalog/_competitors.html.twig' %}
+{% endblock %}

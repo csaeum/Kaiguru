@@ -1,0 +1,50 @@
+security:
+    # https://symfony.com/doc/current/security.html#registering-the-user-hashing-passwords
+    password_hashers:
+        Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface: 'auto'
+
+    providers:
+        session_user:
+            id: App\Security\SessionUserProvider
+
+    firewalls:
+        dev:
+            # Ensure dev tools and static assets are always allowed
+            pattern: ^/(_profiler(/|$)|(_wdt|assets|build)/)
+            security: false
+        main:
+            lazy: true
+            provider: session_user
+            custom_authenticators:
+                - App\Security\ZitadelAuthenticator
+            logout:
+                path: /logout
+                target: home
+                enable_csrf: true
+
+    # Vier Stufen, jede darf mindestens, was die niedrigere darf. Die Namen kommen aus
+    # SessionUserFactory (Zitadel: rolle_main_admin, rolle_project_admin, rolle_main_user, rolle_viewer).
+    role_hierarchy:
+        ROLE_ADMIN: ROLE_PROJECT_ADMIN
+        ROLE_PROJECT_ADMIN: ROLE_MAIN_USER
+        ROLE_MAIN_USER: ROLE_VIEWER
+
+    # Note: Only the *first* matching rule is applied. Everything not listed needs a login.
+    access_control:
+        - { path: ^/$, roles: PUBLIC_ACCESS }
+        - { path: ^/(healthz|login|auth/callback)$, roles: PUBLIC_ACCESS }
+        # Nur-Lesen, fail-closed: jede schreibende Anfrage verlangt mindestens ROLE_MAIN_USER, auch auf
+        # Routen, die später dazukommen. Der Logout ist ein GET und läuft ohnehin vor dieser Regel.
+        - { path: ^/, methods: [POST, PUT, PATCH, DELETE], roles: ROLE_MAIN_USER }
+        - { path: ^/, roles: IS_AUTHENTICATED_FULLY }
+
+when@test:
+    security:
+        password_hashers:
+            # Password hashers are resource-intensive by design to ensure security.
+            # In tests, it's safe to reduce their cost to improve performance.
+            Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface:
+                algorithm: auto
+                cost: 4 # Lowest possible value for bcrypt
+                time_cost: 3 # Lowest possible value for argon
+                memory_cost: 10 # Lowest possible value for argon

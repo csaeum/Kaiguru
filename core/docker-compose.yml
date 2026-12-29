@@ -1,0 +1,45 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg18
+    container_name: v2-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      DISK_ALERT_PERCENT: ${DISK_ALERT_PERCENT:-85}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - /mnt/docker/SEO-CF-v2/postgres:/var/lib/postgresql
+      - ./init:/docker-entrypoint-initdb.d:ro
+      - ./cron:/cron:ro
+      # Database backups (#487). On Kaiguru-Live a directory on another disk than the database.
+      - ${BACKUP_DIR:-/mnt/docker/SEO-CF-v2/backups}:/backups
+    networks:
+      - v2-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    labels:
+      ofelia.enabled: "true"
+      ofelia.job-exec.trash-cleanup.schedule: "0 0 3 * * *"
+      # Schreibt vor/nach dem Cleanup den Status nach shared.cf_cron_status (Administration-
+      # Statusseite in cf-review). Getrennte SQL-Dateien statt einer grossen -c-Zeile, damit
+      # keine verschachtelten Quotes in YAML + Shell + SQL noetig sind (core/cron/*.sql).
+      ofelia.job-exec.trash-cleanup.command: >-
+        sh -c "psql -U seo_dwh -d seo_warehouse -f /cron/trash-cleanup-start.sql &&
+        psql -v ON_ERROR_STOP=1 -U seo_dwh -d seo_warehouse -f /cron/trash-cleanup-delete.sql &&
+        psql -U seo_dwh -d seo_warehouse -f /cron/trash-cleanup-success.sql ||
+        psql -U seo_dwh -d seo_warehouse -f /cron/trash-cleanup-error.sql"
+      # Sicherung vor der Papierkorb-Bereinigung um 03:00, Speicherplatz stuendlich (#487).
+      ofelia.job-exec.db-backup.schedule: "0 30 1 * * *"
+      ofelia.job-exec.db-backup.command: "bash /cron/db-backup.sh"
+      ofelia.job-exec.disk-check.schedule: "0 15 * * * *"
+      ofelia.job-exec.disk-check.command: "bash /cron/disk-check.sh"
+
+networks:
+  v2-net:
+    external: true

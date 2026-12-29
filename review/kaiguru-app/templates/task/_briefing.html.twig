@@ -1,0 +1,84 @@
+{# Expects: briefing #}
+{% set live = briefing.live_content ?? {} %}
+{% set seo = briefing.seo_context ?? {} %}
+{% if live is not empty or seo is not empty %}
+    <section id="briefing" class="rounded border border-slate-200 bg-white p-3 text-sm">
+        <h2 class="font-semibold">
+            Briefing
+            {% if live.http_status ?? null %}<span class="ml-1 rounded px-1.5 py-0.5 text-xs {{ live.http_status == 200 ? 'bg-green-100' : 'bg-red-100' }}">HTTP {{ live.http_status }}</span>{% endif %}
+        </h2>
+
+        <h3 class="mt-3 font-medium">Live-Inhalt</h3>
+        {% if live.title ?? null %}<p class="mt-1 break-words"><span class="text-xs text-slate-500">Title-Tag:</span> {{ live.title }}</p>{% endif %}
+        {% if live.meta_description ?? null %}<p class="mt-1 break-words"><span class="text-xs text-slate-500">Meta-Description:</span> {{ live.meta_description }}</p>{% endif %}
+        {% if live.headings ?? null %}
+            <p class="mt-2 text-xs text-slate-500">Überschriften ({{ live.headings|length }})</p>
+            <ul class="mt-1">
+                {% for h in live.headings|slice(0, 20) %}
+                    <li class="break-words"><span class="mr-1 rounded border border-slate-200 px-1 text-xs">{{ h.level|upper }}</span>{{ h.text }}</li>
+                {% endfor %}
+                {% if live.headings|length > 20 %}<li class="text-slate-500">und {{ live.headings|length - 20 }} weitere</li>{% endif %}
+            </ul>
+        {% endif %}
+        {% if live.body_text ?? null %}
+            <p class="mt-2 text-xs text-slate-500">Seiteninhalt</p>
+            <pre class="mt-1 max-h-96 overflow-auto rounded bg-slate-50 p-2 text-xs whitespace-pre-wrap">{{ live.body_text }}</pre>
+        {% endif %}
+        {% if live.pdf_texts ?? null %}
+            <p class="mt-2 text-xs text-slate-500">PDFs ({{ live.pdf_texts|length }})</p>
+            {% for pdf in live.pdf_texts %}
+                <p class="mt-1 break-words rounded border border-slate-200 p-2 text-xs">
+                    <strong>{{ pdf.filename ?? (pdf.url ?? '')|split('/')|last }}</strong>
+                    {% if pdf.error ?? null %}
+                        <span class="text-red-700">{{ pdf.error }}</span>
+                    {% else %}
+                        {% set text = pdf.text ?? '' %}
+                        <span class="text-slate-500">{{ text|slice(0, 200) }}{{ text|length > 200 ? '…' }}</span>
+                    {% endif %}
+                </p>
+            {% endfor %}
+        {% endif %}
+
+        <h3 class="mt-3 font-medium">SEO-Kontext</h3>
+        <dl class="mt-1 grid gap-x-4 gap-y-1 sm:grid-cols-[12rem_1fr]">
+            {% if seo.primary_keyword ?? null %}<dt class="text-slate-500">Keyword</dt><dd>{{ seo.primary_keyword }}</dd>{% endif %}
+            {% if seo.reason ?? null %}<dt class="text-slate-500">Typ</dt><dd>{{ seo.reason|opp_type_label }}</dd>{% endif %}
+            {% if seo.position ?? null %}<dt class="text-slate-500">Position</dt><dd>{{ seo.position }}</dd>{% endif %}
+            {% if seo.impressions ?? null %}<dt class="text-slate-500">Impressionen</dt><dd>{{ seo.impressions }}</dd>{% endif %}
+            {% if seo.ctr ?? null %}<dt class="text-slate-500">CTR</dt><dd>{{ (seo.ctr * 100)|number_format(1, ',') }} %</dd>{% endif %}
+            {% if seo.matomo.avg_visits ?? null %}<dt class="text-slate-500">Besuche (30 Tage Ø)</dt><dd>{{ seo.matomo.avg_visits|round }}</dd>{% endif %}
+            {% if seo.matomo.avg_bounce_rate ?? null %}<dt class="text-slate-500">Absprungrate</dt><dd>{{ seo.matomo.avg_bounce_rate }} %</dd>{% endif %}
+        </dl>
+        {% if seo.optimization_goal ?? null %}<p class="mt-2 text-slate-600">{{ seo.optimization_goal }}</p>{% endif %}
+        {% if seo.gsc_hint ?? null %}<p class="mt-2 rounded border border-amber-200 bg-amber-50 p-2">{{ seo.gsc_hint }}</p>{% endif %}
+        {% if seo.all_keywords ?? null %}
+            {% include 'task/_keywords.html.twig' with {title: 'Top-Keywords (Search Console, 90 Tage)', items: seo.all_keywords|slice(0, 15), with_ctr: true} only %}
+        {% endif %}
+        {% set product = briefing.product_data ?? null %}
+        {% if product %}
+            <h3 class="mt-3 font-medium">Gepflegte Produktdaten</h3>
+            {% if product.notes ?? null %}<p class="mt-1 whitespace-pre-wrap">{{ product.notes }}</p>{% endif %}
+            {% if product.image_urls ?? null %}
+                <p class="mt-2 text-xs text-slate-500">Bilder ({{ product.image_urls|length }})</p>
+                <ul class="mt-1 list-inside list-disc break-words text-xs">
+                    {% for image in product.image_urls %}<li>{{ image }}</li>{% endfor %}
+                </ul>
+            {% endif %}
+            {% for pdf in product.pdf_texts ?? [] %}
+                <p class="mt-1 break-words rounded border border-slate-200 p-2 text-xs">
+                    <strong>{{ pdf.filename ?? pdf.url ?? '' }}</strong>
+                    {% if pdf.error ?? null %}
+                        <span class="text-red-700">{{ pdf.error }}</span>
+                    {% else %}
+                        {% set text = pdf.text ?? '' %}
+                        <span class="text-slate-500">{{ text|slice(0, 200) }}{{ text|length > 200 ? '…' }}</span>
+                    {% endif %}
+                </p>
+            {% endfor %}
+        {% endif %}
+        {% if briefing.custom_prompt ?? null %}
+            <h3 class="mt-3 font-medium">Custom Prompt beim Briefing</h3>
+            <p class="mt-1 whitespace-pre-wrap">{{ briefing.custom_prompt }}</p>
+        {% endif %}
+    </section>
+{% endif %}

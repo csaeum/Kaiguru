@@ -1,0 +1,107 @@
+{% extends 'layout.html.twig' %}
+
+{% macro panel(title, chart, hint) %}
+    <section class="rounded border border-slate-200 bg-white p-4">
+        <h2 class="mb-1 text-sm font-semibold">{{ title }}</h2>
+        {% if hint %}<p class="mb-1 text-xs text-slate-500">{{ hint }}</p>{% endif %}
+        {% if chart is null %}
+            <p class="py-8 text-center text-sm text-slate-500">Keine Daten im Zeitraum.</p>
+        {% else %}
+            <div style="height: 260px">{{ render_chart(chart) }}</div>
+        {% endif %}
+    </section>
+{% endmacro %}
+{% import _self as ui %}
+
+{% block title %}DataForSEO{% endblock %}
+
+{% block content %}
+    <h1 class="mb-1 text-xl font-semibold">DataForSEO und Sichtbarkeit</h1>
+    <p class="mb-3 text-sm text-slate-500">Markt {{ channel }}. Positionen sind echte SERP-Beobachtungen, Suchvolumen, Schwierigkeit, Sichtbarkeitsindex und ETV sind Schätzwerte von DataForSEO.</p>
+
+    <div class="mb-4 flex flex-wrap items-center gap-2">
+        {% for c in channels %}
+            {# URL comes from the router, no user input. #}
+            {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+            <a href="{{ path('dataforseo', {tenant: active_tenant(), sales_channel: c, gap_band: band}|merge(period.query)) }}" class="rounded px-2 py-1 text-sm {{ c == channel ? 'bg-slate-200 font-medium' : 'text-slate-600 hover:bg-slate-100' }}">{{ c }}</a>
+        {% endfor %}
+    </div>
+
+    {% include 'chart/_period.html.twig' %}
+
+    <h2 class="mb-2 text-lg font-semibold">Eigener Sichtbarkeitsindex</h2>
+    {{ ui.panel('Sichtbarkeitsindex gegen DataForSEO-ETV', visibility, 'Beide Kurven auf einer gemeinsamen Achse, damit abweichende absolute Werte nicht Gleichstand vortäuschen.') }}
+
+    <h2 class="mb-2 mt-6 text-lg font-semibold">Keyword-Rankings (neuester Lauf)</h2>
+    <div class="mb-3 flex flex-wrap gap-3 text-sm">
+        <div class="rounded border border-slate-200 bg-white px-4 py-2"><div class="text-xs text-slate-500">neu</div><div class="text-xl font-semibold">{{ movement.new|number_format(0, ',', '.') }}</div></div>
+        <div class="rounded border border-slate-200 bg-white px-4 py-2"><div class="text-xs text-slate-500">gestiegen</div><div class="text-xl font-semibold text-green-700">{{ movement.up|number_format(0, ',', '.') }}</div></div>
+        <div class="rounded border border-slate-200 bg-white px-4 py-2"><div class="text-xs text-slate-500">gefallen</div><div class="text-xl font-semibold text-red-700">{{ movement.down|number_format(0, ',', '.') }}</div></div>
+    </div>
+    <div class="overflow-x-auto rounded border border-slate-200 bg-white">
+        <table class="w-full text-left text-sm">
+            <thead class="border-b border-slate-200 bg-slate-50 text-xs text-slate-500">
+                <tr><th class="px-3 py-2">Keyword</th><th class="px-3 py-2">URL</th><th class="px-3 py-2 text-right">Position</th><th class="px-3 py-2 text-right">Vorher</th><th class="px-3 py-2">Trend</th><th class="px-3 py-2 text-right">Suchvolumen</th><th class="px-3 py-2 text-right">Schwierigkeit</th></tr>
+            </thead>
+            <tbody>
+                {% for r in rankings %}
+                    <tr class="border-b border-slate-100 last:border-0">
+                        <td class="max-w-xs truncate px-3 py-1.5" title="{{ r.keyword }}">{{ r.keyword }}</td>
+                        <td class="max-w-xs truncate px-3 py-1.5 text-slate-500" title="{{ r.url }}">{{ r.url ?? '–' }}</td>
+                        <td class="px-3 py-1.5 text-right">{{ r.position ?? '–' }}</td>
+                        <td class="px-3 py-1.5 text-right">{{ r.previous ?? '–' }}</td>
+                        <td class="px-3 py-1.5">{% if r.is_new %}<span class="rounded bg-sky-100 px-1.5 text-xs text-sky-800">neu</span>{% elseif r.is_up %}<span class="text-green-700">▲</span>{% elseif r.is_down %}<span class="text-red-700">▼</span>{% else %}–{% endif %}</td>
+                        <td class="px-3 py-1.5 text-right">{{ r.volume is null ? '–' : r.volume|number_format(0, ',', '.') }}</td>
+                        <td class="px-3 py-1.5 text-right">{{ r.difficulty ?? '–' }}</td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="7" class="px-3 py-4 text-center text-slate-500">Keine Rankings für diesen Markt.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <h2 class="mb-1 mt-6 text-lg font-semibold">Top-Keywords der Konkurrenten</h2>
+    <p class="mb-2 text-xs text-slate-500">Nur aktiv abgefragte Konkurrenten, einzustellen unter Konkurrenten.</p>
+    <div class="overflow-x-auto rounded border border-slate-200 bg-white">
+        <table class="w-full text-left text-sm">
+            <thead class="border-b border-slate-200 bg-slate-50 text-xs text-slate-500">
+                <tr><th class="px-3 py-2">Konkurrent</th><th class="px-3 py-2">Keyword</th><th class="px-3 py-2">URL</th><th class="px-3 py-2 text-right">Position</th><th class="px-3 py-2 text-right">Suchvolumen</th></tr>
+            </thead>
+            <tbody>
+                {% for r in competitors %}
+                    <tr class="border-b border-slate-100 last:border-0">
+                        <td class="px-3 py-1.5">{{ r.competitor }}</td>
+                        <td class="max-w-xs truncate px-3 py-1.5" title="{{ r.keyword }}">{{ r.keyword }}</td>
+                        <td class="max-w-xs truncate px-3 py-1.5 text-slate-500" title="{{ r.url }}">{{ r.url ?? '–' }}</td>
+                        <td class="px-3 py-1.5 text-right">{{ r.position ?? '–' }}</td>
+                        <td class="px-3 py-1.5 text-right">{{ r.volume is null ? '–' : r.volume|number_format(0, ',', '.') }}</td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="5" class="px-3 py-4 text-center text-slate-500">Keine Konkurrenz-Keywords für diesen Markt.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <h2 class="mb-1 mt-6 text-lg font-semibold">Keyword-Lücken</h2>
+    <div class="mb-2 flex flex-wrap items-center gap-2 text-sm">
+        <span class="text-slate-500">Konkurrent rankt innerhalb von:</span>
+        {% for b in bands %}
+            {# URL comes from the router, no user input. #}
+            {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+            <a href="{{ path('dataforseo', {tenant: active_tenant(), sales_channel: channel, gap_band: b}|merge(period.query)) }}" class="rounded px-2 py-1 {{ b == band ? 'bg-slate-200 font-medium' : 'text-slate-600 hover:bg-slate-100' }}">{{ b == 'all' ? 'alle' : b|replace({'top': 'Top '}) }}</a>
+        {% endfor %}
+    </div>
+    {{ ui.panel('Anzahl Lücken-Keywords im Verlauf', gaps, 'Ein Konkurrent rankt in der Schwelle, die eigene Domain war bei diesem Keyword noch nie gelistet.') }}
+
+    <h2 class="mb-1 mt-6 text-lg font-semibold">Backlink-Profil</h2>
+    <p class="mb-2 text-xs text-slate-500">Monatliche Werte je eigener Domain und Konkurrent, unabhängig vom Markt.</p>
+    <div class="grid gap-4 lg:grid-cols-2">
+        {{ ui.panel('Verweisende Domains', referring, null) }}
+        {{ ui.panel('Backlinks gesamt', backlinks, null) }}
+    </div>
+    <div class="mt-4">
+        {{ ui.panel('Neue und verlorene verweisende Domains je Monat', flow, 'Verlorene Domains als negativer Wert.') }}
+    </div>
+{% endblock %}

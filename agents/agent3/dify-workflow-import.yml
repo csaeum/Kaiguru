@@ -1,0 +1,137 @@
+app:
+  description: 'Agent 3 Content-Creator – generiert SEO-Content und Social-Varianten via System- und User-Prompt'
+  icon: '✍️'
+  icon_background: '#EFF1F5'
+  mode: workflow
+  name: content-creator
+  use_icon_as_answer_icon: false
+kind: app
+version: '0.1'
+workflow:
+  conversation_variables: []
+  environment_variables: []
+  graph:
+    edges:
+      - data:
+          isInIteration: false
+          sourceType: start
+          targetType: llm
+        id: edge-start-llm
+        source: start
+        sourceHandle: source
+        target: llm
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          sourceType: llm
+          targetType: end
+        id: edge-llm-end
+        source: llm
+        sourceHandle: source
+        target: end
+        targetHandle: target
+        type: custom
+        zIndex: 0
+    nodes:
+      - data:
+          desc: ''
+          selected: false
+          title: Start
+          type: start
+          variables:
+            - label: system_prompt
+              max_length: 48000
+              options: []
+              required: true
+              type: paragraph
+              variable: system_prompt
+            - label: user_prompt
+              max_length: 48000
+              options: []
+              required: true
+              type: paragraph
+              variable: user_prompt
+        height: 158
+        id: start
+        position:
+          x: 80
+          y: 282
+        positionAbsolute:
+          x: 80
+          y: 282
+        selected: false
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 244
+      - data:
+          context:
+            enabled: false
+            variable_selector: []
+          desc: ''
+          memory: null
+          model:
+            completion_params:
+              temperature: 0.7
+              max_tokens: 8000
+            mode: chat
+            name: mistral-large-latest
+            provider: ContentFactoryV2
+          prompt_template:
+            - id: system-prompt-tpl
+              role: system
+              text: '{{#start.system_prompt#}}'
+            - id: user-prompt-tpl
+              role: user
+              text: '{{#start.user_prompt#}}'
+          selected: false
+          title: LLM
+          type: llm
+          variables: []
+          vision:
+            configs:
+              detail: high
+            enabled: false
+        height: 98
+        id: llm
+        position:
+          x: 420
+          y: 282
+        positionAbsolute:
+          x: 420
+          y: 282
+        selected: false
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 244
+      - data:
+          desc: ''
+          outputs:
+            - type: string
+              value_selector:
+                - llm
+                - text
+              variable: result
+          selected: false
+          title: End
+          type: end
+        height: 98
+        id: end
+        position:
+          x: 760
+          y: 282
+        positionAbsolute:
+          x: 760
+          y: 282
+        selected: false
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 244
+    viewport:
+      x: 0
+      y: 0
+      zoom: 1

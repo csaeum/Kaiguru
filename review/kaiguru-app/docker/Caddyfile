@@ -1,0 +1,20 @@
+# Webserver der Symfony-App. TLS endet an der OPNsense, hier läuft nur HTTP (kein Traefik).
+{
+	# no certificates, no admin API inside the container
+	auto_https off
+	admin off
+	skip_install_trust
+
+	frankenphp
+}
+
+:8000 {
+	root /app/public
+	encode zstd br gzip
+
+	php_server {
+		# The app is only reached through the TLS proxy on the OPNsense. Without this the
+		# Zitadel redirect_uri would be built with http:// and the login would fail.
+		env HTTPS on
+	}
+}

@@ -1,0 +1,13 @@
+# Only what the image needs: no local state, no dev tooling, no secrets
+.ddev
+.git
+.env.local
+.env.*.local
+.php-cs-fixer.cache
+.phpunit.cache
+var
+vendor
+public/assets
+public/bundles
+tests
+Dockerfile

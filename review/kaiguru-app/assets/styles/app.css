@@ -1,0 +1,179 @@
+/* Tailwind input: only classes used in the Twig templates end up in the built file. */
+@import "tailwindcss" source(none);
+@source "../../templates";
+
+/* Brand colours of the old cf-review, so both interfaces look alike. */
+@theme {
+    --color-brand: #ea4e00;
+    --color-brand-dark: #c43f00;
+    --color-brand-green: #457b5b;
+}
+
+/* Icon rail on the left: 76 px with icons only, 240 px with labels. The state is kept in localStorage
+   and set on <html> before the first paint (see layout.html.twig). */
+:root {
+    --sidebar-width: 76px;
+    --sidebar-width-expanded: 240px;
+    --topbar-height: 60px;
+}
+
+.sidebar {
+    position: sticky;
+    top: var(--topbar-height);
+    z-index: 20;
+    display: flex;
+    flex: 0 0 var(--sidebar-width);
+    flex-direction: column;
+    align-items: stretch;
+    width: var(--sidebar-width);
+    height: calc(100vh - var(--topbar-height));
+    padding: 0.5rem 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    background: #fff;
+    border-right: 1px solid #e2dfde;
+    transition: width 0.15s ease, flex-basis 0.15s ease;
+}
+
+html.sidebar-expanded .sidebar {
+    flex-basis: var(--sidebar-width-expanded);
+    width: var(--sidebar-width-expanded);
+}
+
+.rail-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    margin: 0 auto 0.5rem;
+    padding: 0;
+    color: #726e6d;
+    background: none;
+    border: 0;
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+.rail-toggle:hover {
+    color: #211f1e;
+    background: rgb(33 31 30 / 6%);
+}
+
+.rail-toggle svg {
+    width: 16px;
+    height: 16px;
+    transition: transform 0.15s ease;
+}
+
+html.sidebar-expanded .rail-toggle {
+    margin: 0 0.5rem 0.5rem auto;
+}
+
+html.sidebar-expanded .rail-toggle svg {
+    transform: rotate(180deg);
+}
+
+.rail-item {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    align-items: center;
+    padding: 0.6rem 0.25rem;
+    margin: 0.1rem 0.4rem;
+    font-size: 0.62rem;
+    font-weight: 600;
+    line-height: 1.15;
+    color: #726e6d;
+    text-align: center;
+    text-decoration: none;
+    text-transform: uppercase;
+    letter-spacing: 0.01em;
+    cursor: pointer;
+    background: none;
+    border: 0;
+    border-left: 3px solid transparent;
+    border-radius: 5px;
+}
+
+.rail-item svg {
+    flex: none;
+    width: 20px;
+    height: 20px;
+}
+
+.rail-item span {
+    display: none;
+}
+
+html.sidebar-expanded .rail-item {
+    flex-direction: row;
+    gap: 0.6rem;
+    justify-content: flex-start;
+    padding: 0.55rem 0.75rem;
+    text-align: left;
+}
+
+html.sidebar-expanded .rail-item span {
+    display: -webkit-box;
+    overflow: hidden;
+    text-align: left;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+.rail-item:hover {
+    color: #211f1e;
+    background: rgb(33 31 30 / 4%);
+}
+
+.rail-item.active {
+    color: var(--color-brand);
+    background: rgb(234 78 0 / 8%);
+    border-left-color: var(--color-brand);
+}
+
+.rail-divider {
+    flex: none;
+    height: 1px;
+    margin: 0.5rem 0.75rem;
+    background: #e2dfde;
+}
+
+.rail-section {
+    flex: none;
+    padding: 0.55rem 0.25rem 0.15rem;
+    margin: 0.5rem 0.4rem 0.1rem;
+    font-size: 0.55rem;
+    font-weight: 700;
+    color: #9a9594;
+    text-align: center;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    border-top: 1px solid #e2dfde;
+}
+
+html.sidebar-expanded .rail-section {
+    padding-left: 0.75rem;
+    font-size: 0.62rem;
+    text-align: left;
+}
+
+.rail-spacer {
+    flex: 1;
+}
+
+.rail-version {
+    flex: 0 0 auto;
+    padding: 0.5rem 0.75rem;
+    overflow: hidden;
+    font-size: 0.7rem;
+    color: #726e6d;
+    text-align: center;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+html:not(.sidebar-expanded) .rail-version {
+    font-size: 0.6rem;
+}

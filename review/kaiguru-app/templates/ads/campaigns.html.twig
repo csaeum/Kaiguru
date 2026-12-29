@@ -1,0 +1,40 @@
+{% extends 'layout.html.twig' %}
+
+{% block title %}Google Ads: Kampagnen{% endblock %}
+
+{% block content %}
+    <h1 class="mb-1 text-xl font-semibold">Google Ads: Kampagnen</h1>
+    <p class="mb-3 text-sm text-slate-500">Alle Kampagnen im gewählten Zeitraum, die teuersten zuerst. ROAS ist der Conversion-Wert geteilt durch die Kosten, CPA die Kosten je Conversion. Conversions werden von Google bis zu sieben Tage nachträglich korrigiert.</p>
+    {% include 'ads/_filters.html.twig' with {route: 'ads_campaigns', with_period: true} %}
+
+    <div class="overflow-x-auto rounded border border-slate-200 bg-white">
+        <table class="w-full text-left text-sm">
+            <thead class="border-b border-slate-200 bg-slate-50 text-xs text-slate-500">
+                <tr>
+                    <th class="px-3 py-2">Kampagne</th><th class="px-3 py-2">Markt</th><th class="px-3 py-2">Status</th><th class="px-3 py-2">Typ</th>
+                    <th class="px-3 py-2 text-right">Impressionen</th><th class="px-3 py-2 text-right">Klicks</th><th class="px-3 py-2 text-right">Kosten</th>
+                    <th class="px-3 py-2 text-right">Conversions</th><th class="px-3 py-2 text-right">Conv.-Wert</th><th class="px-3 py-2 text-right">CPA</th><th class="px-3 py-2 text-right">ROAS</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for c in campaigns %}
+                    <tr class="border-b border-slate-100 last:border-0">
+                        <td class="max-w-xs truncate px-3 py-1.5" title="{{ c.name }}">{{ c.name }}</td>
+                        <td class="px-3 py-1.5">{{ c.sales_channel }}</td>
+                        <td class="px-3 py-1.5">{{ c.status }}</td>
+                        <td class="px-3 py-1.5 text-xs">{{ c.type ?? '–' }}</td>
+                        <td class="px-3 py-1.5 text-right">{{ c.impressions|number_format(0, ',', '.') }}</td>
+                        <td class="px-3 py-1.5 text-right">{{ c.clicks|number_format(0, ',', '.') }}</td>
+                        <td class="px-3 py-1.5 text-right">{{ c.cost|number_format(2, ',', '.') }} €</td>
+                        <td class="px-3 py-1.5 text-right">{{ c.conversions|number_format(1, ',', '.') }}</td>
+                        <td class="px-3 py-1.5 text-right">{{ c.conversions_value|number_format(2, ',', '.') }} €</td>
+                        <td class="px-3 py-1.5 text-right">{{ c.cpa is null ? '–' : c.cpa|number_format(2, ',', '.') ~ ' €' }}</td>
+                        <td class="px-3 py-1.5 text-right">{{ c.roas is null ? '–' : c.roas|number_format(2, ',', '.') }}</td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="11" class="px-3 py-4 text-center text-slate-500">Keine Kampagnen im Zeitraum.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% endblock %}

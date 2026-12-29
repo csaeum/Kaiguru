@@ -1,0 +1,60 @@
+{# Expects: task, status_labels, step_agent, agent_runs, next_status, previous_status, can_retrigger #}
+{% set tenant = active_tenant() %}
+{% set token = csrf_token('task-action') %}
+{% set action = path('task_status', {id: task.id, tenant: tenant}) %}
+{% set step_done = step_agent is null or (agent_runs[step_agent] is defined and agent_runs[step_agent].status == 'success') %}
+{% set shop_warning = 'Das startet die Veröffentlichung und schreibt in den Shop. Fortfahren?' %}
+
+<section id="workflow" class="flex flex-wrap items-center justify-between gap-3 rounded-b-lg border-t border-slate-200 bg-slate-50 px-4 py-3 text-sm">
+    <div class="flex flex-wrap items-center gap-2">
+        {% if previous_status %}
+            <form method="post" action="{{ action }}" {% if previous_status == 'approved' %}onsubmit="return confirm('{{ shop_warning }}')"{% endif %}>
+                <input type="hidden" name="_token" value="{{ token }}">
+                <input type="hidden" name="new_status" value="{{ previous_status }}">
+                <button type="submit" class="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-slate-700 shadow-sm hover:bg-slate-100">← Zurück: {{ status_labels[previous_status] }}</button>
+            </form>
+        {% endif %}
+        {% if can_retrigger %}
+            <form method="post" action="{{ action }}" {% if task.status == 'approved' %}onsubmit="return confirm('{{ shop_warning }}')"{% endif %}>
+                <input type="hidden" name="_token" value="{{ token }}">
+                <input type="hidden" name="new_status" value="{{ task.status }}">
+                <button type="submit" class="rounded-md bg-slate-900 px-3 py-1.5 font-medium text-white shadow-sm hover:bg-slate-700">{{ status_labels[task.status] }} {{ task.auto_advance ? 'erneut auslösen' : 'starten' }}</button>
+            </form>
+        {% endif %}
+        {% if next_status %}
+            <form method="post" action="{{ action }}" {% if not step_done %}onsubmit="return confirm('Der aktuelle Schritt lief noch nicht erfolgreich und würde übersprungen. Fortfahren?')"{% endif %}>
+                <input type="hidden" name="_token" value="{{ token }}">
+                <input type="hidden" name="new_status" value="{{ next_status }}">
+                <button type="submit" class="rounded-md border px-3 py-1.5 shadow-sm {{ step_done ? 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100' : 'border-red-400 bg-white text-red-700 hover:bg-red-50' }}">Weiter: {{ status_labels[next_status] }} →</button>
+            </form>
+        {% endif %}
+    </div>
+
+    <div class="flex items-center gap-3">
+        {# The switch shows the state: green and on = the agents continue on their own, red and off = every step is started by hand. #}
+        <form method="post" action="{{ path('task_auto_advance', {id: task.id, tenant: tenant}) }}">
+            <input type="hidden" name="_token" value="{{ token }}">
+            <input type="hidden" name="value" value="{{ task.auto_advance ? '0' : '1' }}">
+            <button type="submit" role="switch" aria-checked="{{ task.auto_advance ? 'true' : 'false' }}" class="group flex items-center gap-2 rounded-full py-1 pl-1 pr-3 {{ task.auto_advance ? 'bg-emerald-50 text-emerald-800' : 'bg-red-50 text-red-800' }}" title="{{ task.auto_advance ? 'Die Agenten laufen von selbst weiter. Klicken zum Ausschalten.' : 'Jeden Schritt starten Sie von Hand. Klicken zum Einschalten.' }}">
+                <span class="relative inline-block h-6 w-11 rounded-full transition-colors {{ task.auto_advance ? 'bg-emerald-600' : 'bg-red-500' }}">
+                    <span class="absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all {{ task.auto_advance ? 'left-[1.375rem]' : 'left-0.5' }}"></span>
+                </span>
+                <span class="font-medium">{{ task.auto_advance ? 'Automatik an' : 'Automatik aus' }}</span>
+            </button>
+        </form>
+
+        <details class="relative">
+            <summary class="flex h-8 w-8 cursor-pointer list-none items-center justify-center rounded-md border border-slate-300 bg-white text-slate-600 shadow-sm hover:bg-slate-100" aria-label="Weitere Aktionen">⋯</summary>
+            <div class="absolute right-0 z-10 mt-1 w-56 overflow-hidden rounded-md border border-slate-200 bg-white py-1 shadow-lg">
+                <form method="post" action="{{ path('task_reset', {id: task.id, tenant: tenant}) }}" onsubmit="return confirm('Aufgabe auf offen zurücksetzen? Briefing, Recherche und bisherige Entwürfe werden verworfen.')">
+                    <input type="hidden" name="_token" value="{{ token }}">
+                    <button type="submit" class="block w-full px-3 py-2 text-left text-amber-800 hover:bg-amber-50">Zurück auf offen</button>
+                </form>
+                <form method="post" action="{{ path('task_delete', {id: task.id, tenant: tenant}) }}" onsubmit="return confirm('In den Papierkorb verschieben?')">
+                    <input type="hidden" name="_token" value="{{ token }}">
+                    <button type="submit" class="block w-full px-3 py-2 text-left text-red-700 hover:bg-red-50">Löschen</button>
+                </form>
+            </div>
+        </details>
+    </div>
+</section>

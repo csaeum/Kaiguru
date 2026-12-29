@@ -1,0 +1,75 @@
+{# Expects: task, main_draft, fields, can_edit #}
+{% macro value(content) %}
+    {% if content is iterable %}
+        <ul class="list-inside list-disc">{% for item in content %}<li class="break-words">{{ item }}</li>{% endfor %}</ul>
+    {% else %}
+        <span class="break-words whitespace-pre-wrap">{{ content }}</span>
+    {% endif %}
+{% endmacro %}
+{% import _self as show %}
+{% set tenant = active_tenant() %}
+{% if fields is not empty %}
+    <section id="fields" class="mb-4 rounded border border-slate-200 bg-white p-3 text-sm">
+        <h2 class="mb-1 font-semibold">Feldvergleich ({{ fields|length }} Felder)</h2>
+        {% for f in fields %}
+            {% set html = f.format == 'html' or f.format == 'twig' %}
+            <div class="mt-2 border-t border-slate-100 pt-2" data-field="{{ f.field_key }}">
+                <div class="mb-1 flex flex-wrap items-center gap-2">
+                    <strong>{{ f.label }}</strong>
+                    <code class="text-xs text-slate-500">{{ f.field_key }}</code>
+                    <span class="rounded px-1.5 py-0.5 text-xs {{ f.changed ? 'bg-amber-200' : 'bg-slate-200' }}">{{ f.changed ? 'geändert' : 'unverändert' }}</span>
+                    {% if f.protected %}
+                        <span class="rounded bg-red-100 px-1.5 py-0.5 text-xs text-red-800" title="Durch die Sperrliste gesperrt, nicht änderbar">gesperrt</span>
+                    {% elseif can_edit %}
+                        {# URL comes from the router, no user input. #}
+                        {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+                        <form method="post" action="{{ path('field_toggle', {id: f.id, tenant: tenant}) }}" class="inline">
+                            <input type="hidden" name="_token" value="{{ csrf_token('field-control') }}">
+                            <input type="hidden" name="active" value="{{ f.active ? '' : '1' }}">
+                            <input type="hidden" name="next" value="{{ path('task_detail', {id: task.id, tenant: tenant}) }}#fields">
+                            <button type="submit" class="rounded border px-1.5 py-0.5 text-xs {{ f.active ? 'border-green-600 bg-green-600 text-white' : 'border-slate-300 hover:bg-slate-100' }}" title="{{ f.active ? 'Agent 5 darf schreiben, klicken zum Sperren' : 'Agent 5 schreibt nicht, klicken zum Aktivieren' }}">{{ f.active ? '✓ wird geschrieben' : '○ wird nicht geschrieben' }}</button>
+                        </form>
+                    {% elseif not f.active %}
+                        <span class="rounded bg-slate-200 px-1.5 py-0.5 text-xs">wird nicht geschrieben</span>
+                    {% endif %}
+                </div>
+                <div class="grid gap-3 md:grid-cols-2">
+                    <div class="min-w-0">
+                        <div class="text-xs text-slate-500">Vorher</div>
+                        {% if f.draft_only %}
+                            <span class="text-xs text-slate-500 italic">nicht in Shopware vorhanden</span>
+                        {% elseif f.old is null %}
+                            —
+                        {% elseif html and f.old is not iterable %}
+                            {% include 'draft/_preview.html.twig' with {value: f.old, title: f.label ~ ' vorher'} only %}
+                            <details class="mt-1"><summary class="cursor-pointer text-xs text-slate-500">Quelltext</summary><pre class="mt-1 max-h-40 overflow-auto rounded bg-slate-50 p-1 text-xs whitespace-pre-wrap">{{ f.old }}</pre></details>
+                        {% else %}
+                            {{ show.value(f.old) }}
+                        {% endif %}
+                    </div>
+                    <div class="min-w-0">
+                        <div class="text-xs text-slate-500">Entwurf</div>
+                        {% if html and f.new is not null and f.new is not iterable %}
+                            {% include 'draft/_preview.html.twig' with {value: f.new, title: f.label ~ ' Entwurf'} only %}
+                        {% endif %}
+                        {% if can_edit and f.editable %}
+                            <form method="post" action="{{ path('draft_field', {id: task.id, draftId: main_draft.id, fieldKey: f.field_key, tenant: tenant}) }}" class="mt-1 grid gap-1">
+                                <input type="hidden" name="_token" value="{{ csrf_token('task-action') }}">
+                                {% if html or f.format == 'pipe_list' %}
+                                    <textarea name="value" rows="{{ html ? 6 : 3 }}" aria-label="{{ f.label }}" placeholder="{{ f.format == 'pipe_list' ? 'Mit | getrennt' : '' }}" class="rounded border border-slate-300 px-2 py-1 font-mono text-xs">{{ f.edit_value }}</textarea>
+                                {% else %}
+                                    <input type="text" name="value" value="{{ f.edit_value }}" aria-label="{{ f.label }}" placeholder="{{ f.store_as == 'keywords' ? 'Mit Komma getrennt' : '' }}" class="rounded border border-slate-300 px-2 py-1">
+                                {% endif %}
+                                <button type="submit" class="justify-self-start rounded border border-slate-300 px-2 py-0.5 text-xs hover:bg-slate-100">Speichern</button>
+                            </form>
+                        {% elseif f.new is null %}
+                            <span class="text-slate-500">noch nicht erstellt</span>
+                        {% else %}
+                            {{ show.value(f.new) }}
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
+    </section>
+{% endif %}

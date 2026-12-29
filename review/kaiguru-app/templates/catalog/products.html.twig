@@ -1,0 +1,41 @@
+{% extends 'layout.html.twig' %}
+
+{% block title %}Produkte{% endblock %}
+
+{% block content %}
+    <h1 class="mb-3 text-xl font-semibold">Produkte <span class="text-sm font-normal text-slate-500">({{ items|length }})</span></h1>
+    <form method="get" class="mb-3 flex flex-wrap items-center gap-3 text-sm">
+        <input type="hidden" name="tenant" value="{{ active_tenant() }}">
+        <label><input type="checkbox" name="not_enriched" value="1" {% if not_enriched %}checked{% endif %}> Mindestens ein Markt ohne Pflegedaten</label>
+        <button type="submit" class="rounded border border-slate-300 px-3 py-1 hover:bg-slate-100">Filtern</button>
+    </form>
+    {% if items is empty %}
+        <p class="text-sm text-slate-500">Keine Produkte gefunden.</p>
+    {% else %}
+        <div class="overflow-x-auto rounded border border-slate-200 bg-white">
+            <table class="w-full text-left text-sm">
+                <thead class="bg-slate-50 text-xs text-slate-500"><tr><th class="p-2">Artikelnr.</th><th class="p-2">Name</th><th class="p-2">Märkte</th><th class="p-2">Preis</th><th class="p-2">Bestand</th><th class="p-2">Pflege</th></tr></thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for p in items %}
+                        <tr class="{{ p.active ? '' : 'text-slate-400' }}">
+                            <td class="p-2 font-mono text-xs">{{ p.product_number ?: '—' }}</td>
+                            <td class="p-2">
+                                {# URL comes from the router, no user input. #}
+                                {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+                                <a href="{{ path('product_detail', {id: p.product_id, tenant: active_tenant(), sales_channel: p.first_channel}) }}" class="text-sky-700 underline">{{ p.name ?: p.product_id }}</a>
+                                {% if not p.active %}<span class="text-xs">inaktiv</span>{% endif %}
+                            </td>
+                            <td class="p-2 text-xs">{{ p.channels|join(', ') }}</td>
+                            <td class="p-2 whitespace-nowrap">{{ p.price_gross is null ? '—' : p.price_gross|number_format(2, ',', '.') ~ ' €' }}</td>
+                            <td class="p-2">{{ p.stock ?? '—' }}</td>
+                            <td class="p-2 text-xs">
+                                {{ p.has_images ? 'Bilder ' }}{{ p.has_pdfs ? 'PDFs ' }}{{ p.has_hints ? 'KI-Hinweis ' }}
+                                {% if p.channels_missing > 0 %}<span class="text-slate-500">{{ p.channels_missing }} von {{ p.channels|length }} Märkten fehlen</span>{% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+{% endblock %}

@@ -1,0 +1,41 @@
+{# Expects: task, social_drafts, can_edit #}
+{% set tenant = active_tenant() %}
+{% set open_states = ['draft', 'in_qa', 'qa_failed'] %}
+{% set platforms = {facebook: 'Facebook', instagram: 'Instagram', pinterest: 'Pinterest', linkedin: 'LinkedIn', newsletter: 'Newsletter'} %}
+<section id="social" class="mb-4 rounded border border-slate-200 bg-white p-3 text-sm">
+    <h2 class="mb-1 font-semibold">Social-Varianten</h2>
+    {% for platform, label in platforms %}
+        {% set d = social_drafts[platform] ?? null %}
+        <details class="mt-2 border-t border-slate-100 pt-2">
+            <summary class="cursor-pointer">{{ label }} <span class="text-xs text-slate-500">{{ d ? d.status : 'noch nicht erstellt' }}</span></summary>
+            {% if d %}
+                {% if d.status == 'rejected' and d.rejection_reason %}<p class="mt-1 rounded border border-amber-200 bg-amber-50 p-2">Ablehnungsgrund: {{ d.rejection_reason }}</p>{% endif %}
+                {% if d.meta_title %}<p class="mt-1"><span class="text-xs text-slate-500">{{ platform == 'pinterest' ? 'Pin-Titel' : 'Betreff' }}:</span> {{ d.meta_title }}</p>{% endif %}
+                <p class="mt-1 break-words whitespace-pre-wrap">{{ d.body ?: '—' }}</p>
+                {% if d.extra.hashtags is defined and d.extra.hashtags is iterable %}<p class="mt-1 text-slate-600">{{ d.extra.hashtags|join(' ') }}</p>{% endif %}
+                {% if d.extra.cta is defined and d.extra.cta is not iterable %}<p class="mt-1"><span class="text-xs text-slate-500">Call-to-Action:</span> {{ d.extra.cta }}</p>{% endif %}
+                {% if can_edit %}
+                    <div class="mt-2 flex flex-wrap items-start gap-2">
+                        {# URL comes from the router, no user input. #}
+                        {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+                        <a href="{{ path('draft_edit', {id: task.id, draftId: d.id, tenant: tenant}) }}" class="rounded border border-slate-300 px-3 py-1 hover:bg-slate-100">Bearbeiten</a>
+                        {% if d.status in open_states %}
+                            <form method="post" action="{{ path('draft_approve', {id: task.id, draftId: d.id, tenant: tenant}) }}">
+                                <input type="hidden" name="_token" value="{{ csrf_token('task-action') }}">
+                                <button type="submit" class="rounded bg-green-700 px-3 py-1 text-white hover:bg-green-800">{{ label }} freigeben</button>
+                            </form>
+                            <details>
+                                <summary class="cursor-pointer rounded border border-red-400 px-3 py-1 text-red-700">Ablehnen</summary>
+                                <form method="post" action="{{ path('draft_reject', {id: task.id, draftId: d.id, tenant: tenant}) }}" class="mt-2 grid gap-2">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('task-action') }}">
+                                    <textarea name="rejection_reason" rows="2" required placeholder="Ablehnungsgrund" aria-label="Ablehnungsgrund" class="rounded border border-slate-300 px-2 py-1"></textarea>
+                                    <button type="submit" class="justify-self-start rounded bg-red-700 px-3 py-1 text-white hover:bg-red-800">Ablehnung bestätigen</button>
+                                </form>
+                            </details>
+                        {% endif %}
+                    </div>
+                {% endif %}
+            {% endif %}
+        </details>
+    {% endfor %}
+</section>

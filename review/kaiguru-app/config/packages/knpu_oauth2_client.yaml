@@ -1,0 +1,11 @@
+knpu_oauth2_client:
+    clients:
+        zitadel:
+            type: generic
+            provider_class: App\Security\ZitadelProvider
+            client_class: KnpU\OAuth2ClientBundle\Client\OAuth2PKCEClient
+            client_id: '%env(ZITADEL_CLIENT_ID)%'
+            client_secret: '%env(ZITADEL_CLIENT_SECRET)%'
+            redirect_route: auth_callback
+            provider_options:
+                issuer: '%env(ZITADEL_ISSUER)%'

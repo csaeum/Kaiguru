@@ -1,0 +1,8 @@
+{# Expects: route, id, channel, channels #}
+<nav class="mb-3 flex flex-wrap gap-1 text-sm" aria-label="Markt">
+    {% for ch in channels %}
+        {# URL comes from the router, no user input. #}
+        {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+        <a href="{{ path(route, {id: id, tenant: active_tenant(), sales_channel: ch}) }}" class="rounded px-3 py-1 {{ ch == channel ? 'bg-slate-900 text-white' : 'border border-slate-300 hover:bg-slate-100' }}">{{ ch }}</a>
+    {% endfor %}
+</nav>

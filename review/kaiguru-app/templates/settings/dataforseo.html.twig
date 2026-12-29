@@ -1,0 +1,57 @@
+{% extends 'layout.html.twig' %}
+
+{% block title %}DataForSEO-Einstellungen{% endblock %}
+
+{% block content %}
+    {% set token = csrf_token('dataforseo-domain') %}
+    {% set tenant = active_tenant() %}
+    <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <h1 class="text-xl font-semibold">DataForSEO</h1>
+        {% include 'settings/_tabs.html.twig' with {active_tab: 'dataforseo'} %}
+    </div>
+
+    <div class="mb-4 rounded border border-sky-200 bg-sky-50 p-3 text-sm">
+        <p class="mb-2">Die Limits steuern direkt, was die Abfragen kosten. Änderungen gelten ab dem nächsten Lauf.</p>
+        <ul class="list-disc space-y-1 pl-5">
+            <li><strong>Keyword-Limit:</strong> Wie viele Top-Keywords der wöchentliche Lauf je Domain abruft. Kosten: etwa 0,012 $ Grundpreis plus 0,00012 $ je abgerufener Zeile.</li>
+            <li><strong>KI-Keyword-Limit:</strong> Wie viele dieser Keywords zusätzlich auf Erwähnungen in KI-Antworten geprüft werden. Deutlich teurer, etwa 0,10 $ je geprüftem Keyword, deshalb ein eigenes, meist niedrigeres Limit.</li>
+            <li><strong>Ideen-Seed-Limit:</strong> Wie viele Keywords je Markt als Ausgangspunkt für die monatliche Ideen-Suche dienen, etwa 0,0156 $ je Ausgangs-Keyword.</li>
+            <li>Der höchste erlaubte Wert ist {{ max_limit }}. Ein Wert 0 schaltet die jeweilige Abfrage für den Markt aus.</li>
+        </ul>
+        {# URL comes from the router, no user input. #}
+        {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+        <p class="mt-2">Was bisher abgerechnet wurde, steht unter <a class="underline" href="{{ path('dataforseo_costs', {tenant: tenant}) }}">DataForSEO-Kosten</a>. Konkurrenten verwaltest du unter <a class="underline" href="{{ path('competitors', {tenant: tenant}) }}">Konkurrenten</a>.</p>
+    </div>
+
+    {% for d in domains %}
+        <section id="domain-{{ d.sales_channel }}" class="mb-4 rounded border border-slate-200 bg-white {{ d.active ? '' : 'opacity-70' }}">
+            <header class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-3 py-2">
+                <h2 class="font-semibold">{{ d.sales_channel }} <span class="ml-2 font-mono text-xs font-normal text-slate-500">{{ d.urlpattern }}</span></h2>
+                <span class="text-xs text-slate-500">{{ d.sengine ?? 'Suchmaschine nicht gesetzt' }} · aktualisiert {{ d.updated_at ? d.updated_at|date('d.m.Y H:i') : '–' }}</span>
+            </header>
+            {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+            <form method="post" action="{{ path('settings_dataforseo_save', {channel: d.sales_channel, tenant: tenant}) }}" class="flex flex-wrap items-end gap-4 p-3">
+                <input type="hidden" name="_token" value="{{ token }}">
+                <label class="grid gap-1 text-sm font-semibold">
+                    <span>Keyword-Limit</span>
+                    <input type="number" name="keyword_limit" value="{{ d.keyword_limit }}" min="0" max="{{ max_limit }}" required class="w-28 rounded border border-slate-300 px-2 py-1 text-sm font-normal">
+                </label>
+                <label class="grid gap-1 text-sm font-semibold">
+                    <span>KI-Keyword-Limit</span>
+                    <input type="number" name="ai_keyword_limit" value="{{ d.ai_keyword_limit }}" min="0" max="{{ max_limit }}" required class="w-28 rounded border border-slate-300 px-2 py-1 text-sm font-normal">
+                </label>
+                <label class="grid gap-1 text-sm font-semibold">
+                    <span>Ideen-Seed-Limit</span>
+                    <input type="number" name="keyword_ideas_limit" value="{{ d.keyword_ideas_limit }}" min="0" max="{{ max_limit }}" required class="w-28 rounded border border-slate-300 px-2 py-1 text-sm font-normal">
+                </label>
+                <label class="flex items-center gap-2 pb-1 text-sm">
+                    <input type="checkbox" name="active" value="1" {% if d.active %}checked{% endif %}>
+                    <span>Markt abfragen</span>
+                </label>
+                <button type="submit" class="rounded bg-slate-900 px-3 py-1 text-sm text-white hover:bg-slate-700">Speichern</button>
+            </form>
+        </section>
+    {% else %}
+        <p class="rounded border border-sky-200 bg-sky-50 p-3 text-sm">Für diesen Mandanten sind noch keine eigenen Domains eingerichtet.</p>
+    {% endfor %}
+{% endblock %}

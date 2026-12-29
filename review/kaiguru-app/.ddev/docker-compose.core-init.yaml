@@ -1,0 +1,8 @@
+# Read-only access to files outside the project root:
+# - core/init for tools/schema_laden.sh
+# - deploy for the template build script that TenantOnboardingTest runs (Issue #321)
+services:
+  web:
+    volumes:
+      - ../../../core/init:/kaiguru-init:ro
+      - ../../../deploy:/kaiguru-deploy:ro

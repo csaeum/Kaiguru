@@ -1,0 +1,113 @@
+{# Expects: research #}
+{% set sources = {manual: 'manuell überschrieben', opportunity: 'aus SEO-Opportunity', gsc: 'Search Console, meiste Impressionen', dataforseo_suggested: 'DataForSEO-Vorschlag'} %}
+{% if research is not empty %}
+    <section id="research" class="rounded border border-slate-200 bg-white p-3 text-sm">
+        <h2 class="font-semibold">Recherche</h2>
+
+        {% set primary = research.primary_keyword ?? null %}
+        {% if primary %}
+            <h3 class="mt-3 font-medium">Primär-Keyword</h3>
+            <p class="mt-1"><strong>{{ primary.keyword ?? '—' }}</strong>
+                {% if research.primary_keyword_source ?? null %}<span class="text-xs text-slate-500">({{ sources[research.primary_keyword_source] ?? research.primary_keyword_source }})</span>{% endif %}
+            </p>
+            <p class="mt-1 text-slate-600">Position {{ primary.position ?? '—' }}, Impressionen {{ primary.impressions ?? '—' }}, CTR {{ ((primary.ctr ?? 0) * 100)|number_format(1, ',') }} %{% if primary.tier ?? null %}, Tier {{ primary.tier }}{% endif %}</p>
+            {% if research.keyword_warning ?? null %}<p class="mt-2 rounded border border-amber-200 bg-amber-50 p-2">{{ research.keyword_warning }}</p>{% endif %}
+            {% if research.optimization_goal ?? null %}<p class="mt-1 text-slate-600">{{ research.optimization_goal }}</p>{% endif %}
+        {% endif %}
+
+        {% if research.striking_distance ?? null %}
+            {% include 'task/_keywords.html.twig' with {title: 'Striking-Distance-Keywords (Position 11 bis 20)', items: research.striking_distance, with_ctr: true} only %}
+        {% endif %}
+        {% if research.longtail_cluster ?? null %}
+            {% include 'task/_keywords.html.twig' with {title: 'Longtail-Cluster (enthält das Primär-Keyword)', items: research.longtail_cluster, with_ctr: false} only %}
+        {% endif %}
+        {% if research.ctr_leaks ?? null %}
+            {% include 'task/_keywords.html.twig' with {title: 'CTR-Lecks (hohe Impressionen, niedrige CTR)', items: research.ctr_leaks, with_ctr: true} only %}
+        {% endif %}
+
+        {% if research.dataforseo_keywords ?? null %}
+            <h3 class="mt-3 font-medium">DataForSEO-Keywords <span class="text-xs font-normal text-slate-500">(Schätzwerte, wöchentlicher Index)</span></h3>
+            <div class="mt-1 overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                    <thead class="text-slate-500"><tr><th class="py-1 pr-2">Keyword</th><th class="py-1 pr-2">Position</th><th class="py-1 pr-2">Suchvolumen</th><th class="py-1 pr-2">Konkurrenz</th><th class="py-1 pr-2">Schwierigkeit</th><th class="py-1 pr-2">CPC</th><th class="py-1 pr-2">Trend</th></tr></thead>
+                    <tbody class="divide-y divide-slate-100">
+                        {% for k in research.dataforseo_keywords|slice(0, 20) %}
+                            <tr>
+                                <td class="py-1 pr-2">{{ k.keyword ?? '—' }}</td>
+                                <td class="py-1 pr-2">{{ k.position ?? '—' }}</td>
+                                <td class="py-1 pr-2">{{ k.search_volume ?? '—' }}</td>
+                                <td class="py-1 pr-2">{{ k.competition is defined and k.competition is not null ? (k.competition * 100)|round ~ ' %' : '—' }}</td>
+                                <td class="py-1 pr-2">{{ k.keyword_difficulty ?? '—' }}</td>
+                                <td class="py-1 pr-2">{{ k.cpc is defined and k.cpc is not null ? k.cpc|number_format(2, ',') : '—' }}</td>
+                                <td class="py-1 pr-2">{{ (k.is_new ?? false) ? 'neu' : ((k.is_up ?? false) ? 'steigt' : ((k.is_down ?? false) ? 'fällt' : '—')) }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+
+        {% if research.term_context ?? null %}
+            <h3 class="mt-3 font-medium">Begriffs-Kontext</h3>
+            <ul class="mt-1">
+                {% for t in research.term_context %}
+                    <li class="mt-1 break-words"><strong>{{ t.term ?? '' }}</strong>: {{ t.context ?? '' }}
+                        {% if (t.source_url ?? null)|is_http_url %}
+                            {# Scheme is checked by is_http_url above. #}
+                            {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+                            <a href="{{ t.source_url }}" target="_blank" rel="noopener" class="text-sky-700 underline">{{ t.source_label ?? 'Quelle' }}</a>
+                        {% endif %}
+                    </li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+
+        {% set synthesis = research.content_gap_synthesis ?? null %}
+        {% if synthesis %}
+            <h3 class="mt-3 font-medium">Content-Lücken</h3>
+            {% if synthesis.eigene_wortanzahl ?? null %}
+                <p class="mt-1 text-slate-600">Eigene Wortanzahl {{ synthesis.eigene_wortanzahl }}, Konkurrenz Ø {{ synthesis.konkurrenz_wortanzahl_avg ?? '—' }}, Maximum {{ synthesis.konkurrenz_wortanzahl_max ?? '—' }}</p>
+            {% endif %}
+            {% if synthesis.einordnung ?? null %}<p class="mt-1">{{ synthesis.einordnung }}</p>{% endif %}
+            <div class="mt-1 grid gap-3 md:grid-cols-2">
+                {% if synthesis.fehlende_unterthemen ?? null %}
+                    <div><p class="text-xs text-slate-500">Fehlende Unterthemen</p><ul class="list-inside list-disc">{% for t in synthesis.fehlende_unterthemen %}<li>{{ t }}</li>{% endfor %}</ul></div>
+                {% endif %}
+                {% if synthesis.eigene_staerken ?? null %}
+                    <div><p class="text-xs text-slate-500">Eigene Stärken</p><ul class="list-inside list-disc">{% for t in synthesis.eigene_staerken %}<li>{{ t }}</li>{% endfor %}</ul></div>
+                {% endif %}
+            </div>
+        {% endif %}
+
+        {% if research.competitors_note ?? null %}<p class="mt-2 rounded border border-amber-200 bg-amber-50 p-2">{{ research.competitors_note }}</p>{% endif %}
+
+        {% if research.competitors ?? null %}
+            <h3 class="mt-3 font-medium">Konkurrenten</h3>
+            {% for c in research.competitors %}
+                <details class="mt-1 border-t border-slate-100 pt-1" data-competitor>
+                    <summary class="cursor-pointer break-words">
+                        {{ c.competitor ?? '—' }}{% if c.label ?? null %} ({{ c.label }}){% endif %}
+                        <span class="text-xs text-slate-500">Position {{ c.position ?? '—' }}{% if c.priority ?? null %}, {{ c.priority }}{% endif %}{% if c.crawl_error ?? null %}, nicht gecrawlt{% endif %}</span>
+                    </summary>
+                    {% if (c.url ?? null)|is_http_url %}
+                        {# Scheme is checked by is_http_url above. #}
+                        {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+                        <a href="{{ c.url }}" target="_blank" rel="noopener" class="break-all text-xs text-sky-700 underline">{{ c.url }}</a>
+                    {% endif %}
+                    {% if c.found_via_keyword ?? null %}<p class="mt-1 text-xs text-slate-500">Gefunden über: {{ c.found_via_keyword }}</p>{% endif %}
+                    {% if c.crawl_error ?? null %}<p class="mt-1 text-xs text-red-700">{{ c.crawl_error }}</p>{% endif %}
+                    {% set gap = c.gap_analysis ?? null %}
+                    {% if gap %}
+                        <dl class="mt-1 grid gap-x-4 gap-y-1 text-xs sm:grid-cols-[10rem_1fr]">
+                            <dt class="text-slate-500">Seitentyp</dt><dd>{{ gap.seitentyp ?? '—' }}</dd>
+                            <dt class="text-slate-500">Intent</dt><dd>{{ gap.intent ?? '—' }}</dd>
+                            <dt class="text-slate-500">Unterthemen</dt><dd>{{ (gap.gefundene_unterthemen ?? [])|join('; ') ?: '—' }}</dd>
+                            <dt class="text-slate-500">Semantisches Feld</dt><dd>{{ (gap.semantisches_feld ?? [])|join(', ') ?: '—' }}</dd>
+                            <dt class="text-slate-500">Einordnung</dt><dd>{{ gap.einordnung ?? '—' }}</dd>
+                        </dl>
+                    {% endif %}
+                </details>
+            {% endfor %}
+        {% endif %}
+    </section>
+{% endif %}

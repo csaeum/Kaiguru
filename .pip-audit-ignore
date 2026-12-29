@@ -1,0 +1,12 @@
+# Known vulnerabilities accepted for a limited time. One ID per line.
+# Add an entry only with a reason and the issue that removes it, and delete it as soon as the package is updated.
+# Keep comments on their own lines: every line that is not a comment is passed to pip-audit as it is.
+
+# orjson 3.13.0 (loads/dumps memory-safety and hash-collision findings, published 2026-12-08 and 2026-12-10): see #493
+# No fixed release exists, 3.13.0 is the newest and the last affected version, so an update cannot clear these.
+# orjson only comes in through dlt in pipelines/dataforseo, gsc and sitecrawl. Our own code does not import it.
+# It reads responses of Google and DataForSEO and exports of our own Screaming Frog, not input of unknown third parties.
+PYSEC-2026-4403
+PYSEC-2026-4404
+PYSEC-2026-4405
+PYSEC-2026-4406

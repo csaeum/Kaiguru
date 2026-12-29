@@ -1,0 +1,31 @@
+{# Expects: pages (list from StructuredDataRepository::problems), empty_text. Shows at most 100 rows. #}
+<div class="overflow-x-auto rounded border border-slate-200 bg-white">
+    <table class="w-full text-left text-sm">
+        <thead class="border-b border-slate-200 bg-slate-50 text-xs text-slate-500">
+            <tr>
+                <th class="px-3 py-2">URL</th>
+                <th class="px-3 py-2">Seitentyp</th>
+                <th class="px-3 py-2 text-right">Fehler</th>
+                <th class="px-3 py-2 text-right">Warnungen</th>
+                <th class="px-3 py-2 text-right">Rich-Result-Fehler</th>
+                <th class="px-3 py-2 text-right">Rich-Result-Warnungen</th>
+                <th class="px-3 py-2">Typen</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for p in pages %}
+                <tr class="border-b border-slate-100 last:border-0">
+                    <td class="max-w-md truncate px-3 py-1.5 text-slate-600" title="{{ p.url }}">{{ p.url }}</td>
+                    <td class="px-3 py-1.5">{{ p.page_type }}</td>
+                    <td class="px-3 py-1.5 text-right">{{ p.errors }}</td>
+                    <td class="px-3 py-1.5 text-right">{{ p.warnings }}</td>
+                    <td class="px-3 py-1.5 text-right">{{ p.rich_errors }}</td>
+                    <td class="px-3 py-1.5 text-right">{{ p.rich_warnings }}</td>
+                    <td class="px-3 py-1.5 text-xs text-slate-600">{{ p.sd_types ?? '–' }}</td>
+                </tr>
+            {% else %}
+                <tr><td colspan="7" class="px-3 py-4 text-center text-slate-500">{{ empty_text }}</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>

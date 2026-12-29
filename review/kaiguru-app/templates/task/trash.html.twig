@@ -1,0 +1,49 @@
+{% extends 'layout.html.twig' %}
+{% import 'opportunity/_badges.html.twig' as badge %}
+
+{% block title %}Papierkorb{% endblock %}
+
+{% block content %}
+    {% set tenant = active_tenant() %}
+    <h1 class="mb-3 text-xl font-semibold">Papierkorb</h1>
+    <p class="mb-4 rounded border border-amber-200 bg-amber-50 p-3 text-sm">Einträge werden nach 30 Tagen automatisch endgültig gelöscht.</p>
+
+    {% if items is empty %}
+        <p class="rounded border border-sky-200 bg-sky-50 p-3 text-sm">Der Papierkorb ist leer.</p>
+    {% else %}
+        <div class="overflow-x-auto rounded border border-slate-200 bg-white">
+            <table class="w-full text-left text-sm">
+                <thead class="bg-slate-800 text-white">
+                    <tr><th class="px-2 py-1.5">Nr.</th><th class="px-2 py-1.5">Name</th><th class="px-2 py-1.5">Locale</th><th class="px-2 py-1.5">CMS-Typ</th><th class="px-2 py-1.5">Status</th><th class="px-2 py-1.5">Gelöscht am</th><th class="px-2 py-1.5">Wird gelöscht am</th><th class="px-2 py-1.5"></th></tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for t in items %}
+                        <tr>
+                            <td class="px-2 py-1.5 text-slate-500">{{ t.id }}</td>
+                            <td class="px-2 py-1.5">{{ t.title }}</td>
+                            <td class="px-2 py-1.5">{{ badge.locale(t.locale) }}</td>
+                            <td class="px-2 py-1.5">{{ badge.cms(t.cms_type) }}</td>
+                            <td class="px-2 py-1.5 text-xs text-slate-500">{{ t.status }}</td>
+                            <td class="px-2 py-1.5 text-xs">{{ t.deleted_at|date('d.m.Y H:i') }}</td>
+                            <td class="px-2 py-1.5 text-xs {{ t.purge_at <= today ? 'font-semibold text-red-600' : 'text-slate-500' }}">{{ t.purge_at|date('d.m.Y') }}</td>
+                            <td class="px-2 py-1.5 text-right whitespace-nowrap">
+                                {% if is_granted('ROLE_MAIN_USER') %}
+                                <form method="post" action="{{ path('trash_restore', {id: t.id, tenant: tenant}) }}" class="inline">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('task-action') }}">
+                                    <button type="submit" class="rounded border border-slate-300 px-2 py-0.5 text-xs hover:bg-slate-100">Wiederherstellen</button>
+                                </form>
+                                {% endif %}
+                                {% if is_granted('ROLE_PROJECT_ADMIN') %}
+                                    <form method="post" action="{{ path('trash_delete', {id: t.id, tenant: tenant}) }}" class="inline" onsubmit="return confirm('Endgültig löschen?')">
+                                        <input type="hidden" name="_token" value="{{ csrf_token('task-action') }}">
+                                        <button type="submit" class="rounded border border-red-400 px-2 py-0.5 text-xs text-red-700 hover:bg-red-50">Löschen</button>
+                                    </form>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+{% endblock %}

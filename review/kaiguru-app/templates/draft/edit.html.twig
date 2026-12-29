@@ -1,0 +1,23 @@
+{% extends 'layout.html.twig' %}
+
+{% block title %}Entwurf bearbeiten{% endblock %}
+
+{% block content %}
+    {% set tenant = active_tenant() %}
+    <h1 class="mb-3 text-xl font-semibold">{{ draft.platform|capitalize }}-Entwurf bearbeiten</h1>
+    <form method="post" action="{{ path('draft_save', {id: task_id, draftId: draft.id, tenant: tenant}) }}" class="grid max-w-2xl gap-3 text-sm">
+        <input type="hidden" name="_token" value="{{ csrf_token('task-action') }}">
+        <label class="grid gap-1">{{ draft.platform == 'pinterest' ? 'Pin-Titel' : 'Betreff' }}
+            <input type="text" name="meta_title" value="{{ draft.meta_title }}" class="rounded border border-slate-300 px-2 py-1">
+        </label>
+        <label class="grid gap-1">Text
+            <textarea name="body" rows="14" class="rounded border border-slate-300 px-2 py-1">{{ draft.body }}</textarea>
+        </label>
+        <div class="flex items-center gap-3">
+            <button type="submit" class="rounded bg-slate-900 px-3 py-1.5 font-medium text-white hover:bg-slate-700">Speichern</button>
+            {# URL comes from the router, no user input. #}
+            {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+            <a href="{{ path('task_detail', {id: task_id, tenant: tenant}) }}" class="text-slate-600 underline">Abbrechen</a>
+        </div>
+    </form>
+{% endblock %}

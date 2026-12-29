@@ -1,0 +1,23 @@
+{{custom_prompt}}
+
+Locale/Markt: {{locale}}
+Rubrik/Topic: {{topic}}
+Titel/Thema: {{title}}
+Hauptkeyword (SEO-Ziel): {{primary_keyword}}
+Optimierungsziel: {{optimization_goal}}
+Weitere Zielkeywords (Striking Distance / Longtails): {{target_keywords}}
+
+Aktueller Inhalt (falls vorhanden — sonst von Grund auf neu):
+{{current_content}}
+
+{{term_context}}
+
+{{internal_link_context}}
+
+{{competitor_context}}
+
+{{content_gap_context}}
+
+{{search_intent_context}}
+
+{{ai_visibility_context}}

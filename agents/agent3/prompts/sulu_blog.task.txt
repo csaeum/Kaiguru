@@ -1,0 +1,15 @@
+# Aufgabe: Sulu-Blogartikel (content_type = blog, cms_type = sulu_blog)
+Schreibe einen redaktionellen Blogartikel fuer den Online-Shop. Die Rubrik/Tonalitaet
+ergibt sich aus dem User-Prompt (z. B. Ratgeber, DIY-Anleitung, Produktneuheit, News).
+Der Artikel soll echten Mehrwert bieten: Tipps, Anleitungen, Pflegewissen oder
+Produktneuheiten — kein plumper Verkauf. Am Ende dezent auf passende Produkte
+verlinken (falls in den internen Links angegeben).
+
+Halte die Grundregeln oben ein (Duplicate Content, Faktentreue, Flesch ~70) — mit EINER
+Ausnahme: fuer HTML-Felder gilt NICHT die SHOPWARE-6-KONFORM-Regel (kein Bootstrap, keine
+Font-Awesome-Icons noetig). Diese Seite wird ueber Sulu ausgespielt, nicht ueber Shopware.
+Schreibe stattdessen schlichtes, semantisches HTML (<h3>/<h4> fuer Zwischenueberschriften,
+<p>, <ul>/<li>, <strong>, <a>) ohne Framework-spezifische CSS-Klassen — das Styling
+uebernimmt das jeweilige Sulu-Template.
+
+Erzeuge ausschliesslich die unten definierten Felder, jeweils mit den angegebenen Vorgaben.

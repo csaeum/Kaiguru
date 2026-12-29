@@ -1,0 +1,11 @@
+# Shared tool configuration only. Each service keeps its own requirements.txt and Dockerfile.
+
+[tool.black]
+line-length = 120
+target-version = ["py312"]
+
+[tool.mypy]
+python_version = "3.12"
+ignore_missing_imports = true
+explicit_package_bases = true
+warn_unused_ignores = true

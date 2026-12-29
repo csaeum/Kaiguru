@@ -1,0 +1,150 @@
+{% extends 'layout.html.twig' %}
+
+{% block title %}Pipeline-Gesundheit{% endblock %}
+
+{% block content %}
+    {% set badge = {success: 'bg-green-100 text-green-800', error: 'bg-red-100 text-red-800', running: 'bg-blue-100 text-blue-800', unknown: 'bg-amber-100 text-amber-800'} %}
+    {% set status_label = {success: 'ok', error: 'Fehler', running: 'läuft', unknown: 'unbekannt'} %}
+    <h1 class="mb-1 text-xl font-semibold">Pipeline-Gesundheit</h1>
+    <p class="mb-3 text-sm text-slate-500">Letzter Lauf je Cronjob und die Agent-Fehler der letzten {{ windows[window] }}. Zu den Cronjobs wird nur der aktuelle Stand gespeichert, kein Verlauf: Jeder Lauf überschreibt den vorherigen.</p>
+
+    <section class="mb-4 rounded border p-4 {{ broken > 0 ? 'border-red-300 bg-red-50' : 'border-slate-200 bg-white' }}">
+        <p class="text-sm text-slate-500">Jobs mit Fehler oder unbekanntem Stand</p>
+        <p class="text-3xl font-semibold {{ broken > 0 ? 'text-red-700' : '' }}">{{ broken }}</p>
+        <p class="text-xs text-slate-500">„unbekannt“ heißt unter anderem: Ein Lauf wurde gestartet und nie beendet.</p>
+    </section>
+
+    <h2 class="mb-2 text-lg font-semibold">Letzter Lauf je Job</h2>
+    <div class="mb-6 overflow-x-auto rounded border border-slate-200 bg-white">
+        <table class="w-full text-left text-sm">
+            <thead class="border-b border-slate-200 bg-slate-50 text-xs text-slate-500">
+                <tr>
+                    <th class="px-3 py-2">Job</th>
+                    <th class="px-3 py-2">Status</th>
+                    <th class="px-3 py-2">Gestartet</th>
+                    <th class="px-3 py-2">Beendet</th>
+                    <th class="px-3 py-2 text-right">Dauer (s)</th>
+                    <th class="px-3 py-2">Zeitplan</th>
+                    <th class="px-3 py-2">Nächster Lauf</th>
+                    <th class="px-3 py-2">Letzter Fehler</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for j in jobs %}
+                    <tr class="border-b border-slate-100 last:border-0 align-top">
+                        <td class="px-3 py-1.5">{{ j.label }}</td>
+                        <td class="px-3 py-1.5"><span class="rounded px-2 py-0.5 text-xs {{ badge[j.status] ?? '' }}">{{ status_label[j.status] ?? j.status }}</span></td>
+                        <td class="whitespace-nowrap px-3 py-1.5">{{ j.started ? j.started|date('d.m.Y H:i') : '–' }}</td>
+                        <td class="whitespace-nowrap px-3 py-1.5">{{ j.finished ? j.finished|date('d.m.Y H:i') : '–' }}</td>
+                        <td class="px-3 py-1.5 text-right">{{ j.duration is null ? '–' : j.duration|number_format(1, ',', '.') }}</td>
+                        <td class="whitespace-nowrap px-3 py-1.5 font-mono text-xs text-slate-500">{{ j.schedule }}</td>
+                        <td class="whitespace-nowrap px-3 py-1.5">{{ j.next ? j.next|date('d.m.Y H:i', 'Europe/Berlin') : '–' }}</td>
+                        <td class="max-w-md px-3 py-1.5 text-xs text-red-700">{{ j.error ?: '' }}</td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="8" class="px-3 py-4 text-center text-slate-500">Noch kein Job hat einen Lauf gemeldet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="mb-3 flex flex-wrap items-center gap-2">
+        <span class="text-sm text-slate-500">Agent-Fehler der letzten:</span>
+        {% for days, label in windows %}
+            {# URL comes from the router, no user input. #}
+            {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+            <a href="{{ path('pipeline_health', {tenant: active_tenant(), window: days}) }}" class="rounded px-2 py-1 text-sm {{ days == window ? 'bg-slate-200 font-medium' : 'text-slate-600 hover:bg-slate-100' }}">{{ label }}</a>
+        {% endfor %}
+    </div>
+
+    <div class="grid gap-4 lg:grid-cols-3">
+        <section class="overflow-x-auto rounded border border-slate-200 bg-white p-4">
+            <h2 class="mb-2 text-sm font-semibold">Fehler je Agent</h2>
+            <table class="w-full text-left text-sm">
+                <tbody>
+                    {% for a in by_agent %}
+                        <tr class="border-b border-slate-100 last:border-0"><td class="py-1">{{ a.agent }}</td><td class="py-1 text-right">{{ a.errors|number_format(0, ',', '.') }}</td></tr>
+                    {% else %}
+                        <tr><td class="py-4 text-center text-slate-500">Keine Fehler im Zeitraum.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </section>
+        <section class="overflow-x-auto rounded border border-slate-200 bg-white p-4 lg:col-span-2">
+            <h2 class="mb-2 text-sm font-semibold">Letzte Fehler (bis zu 50)</h2>
+            <table class="w-full text-left text-sm">
+                <thead class="border-b border-slate-200 text-xs text-slate-500">
+                    <tr><th class="py-1 pr-2">Zeitpunkt</th><th class="py-1 pr-2">Agent</th><th class="py-1 pr-2">Aufgabe</th><th class="py-1">Fehler</th></tr>
+                </thead>
+                <tbody>
+                    {% for e in errors %}
+                        <tr class="border-b border-slate-100 align-top last:border-0">
+                            <td class="whitespace-nowrap py-1 pr-2">{{ e.at|date('d.m.Y H:i') }}</td>
+                            <td class="py-1 pr-2">{{ e.agent }}</td>
+                            <td class="py-1 pr-2">{{ e.task ?? '–' }}</td>
+                            <td class="py-1 text-xs text-red-700">{{ e.message }}</td>
+                        </tr>
+                    {% else %}
+                        <tr><td colspan="4" class="py-4 text-center text-slate-500">Keine Fehler im Zeitraum.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </section>
+    </div>
+
+    {% set run_badge = {success: 'bg-green-100 text-green-800', succeeded: 'bg-green-100 text-green-800', error: 'bg-red-100 text-red-800', failed: 'bg-red-100 text-red-800', crashed: 'bg-red-100 text-red-800', running: 'bg-blue-100 text-blue-800', waiting: 'bg-blue-100 text-blue-800'} %}
+    {% set run_label = {success: 'ok', succeeded: 'ok', error: 'Fehler', failed: 'Fehler', crashed: 'abgestürzt', running: 'läuft', waiting: 'wartet', stopped: 'gestoppt'} %}
+
+    <h2 class="mb-1 mt-8 text-lg font-semibold">n8n-Läufe</h2>
+    <p class="mb-2 text-xs text-slate-500">Die letzten Ausführungen des Trigger-Workflows, live aus n8n gelesen.</p>
+    {% if n8n_runs is null %}
+        <p class="text-sm text-slate-500">Nicht eingerichtet oder nicht erreichbar.</p>
+    {% elseif n8n_runs is empty %}
+        <p class="text-sm text-slate-500">Noch keine Ausführungen.</p>
+    {% else %}
+        <div class="overflow-x-auto rounded border border-slate-200 bg-white">
+            <table class="w-full text-left text-sm">
+                <thead class="border-b border-slate-200 bg-slate-50 text-xs text-slate-500"><tr><th class="px-3 py-2">Status</th><th class="px-3 py-2">Art</th><th class="px-3 py-2">Gestartet</th><th class="px-3 py-2">Beendet</th><th class="px-3 py-2 text-right">Dauer (s)</th></tr></thead>
+                <tbody>
+                    {% for r in n8n_runs %}
+                        {% set hanging = r.status == 'running' and r.started and (now.timestamp - r.started.timestamp) > 1800 %}
+                        <tr class="border-b border-slate-100 last:border-0">
+                            <td class="px-3 py-1.5"><span class="rounded px-2 py-0.5 text-xs {{ run_badge[r.status] ?? '' }}">{{ run_label[r.status] ?? r.status }}</span>{% if hanging %} <span class="text-xs text-red-700" title="Läuft ungewöhnlich lange">⚠</span>{% endif %}</td>
+                            <td class="px-3 py-1.5 text-xs">{{ r.mode ?? '–' }}</td>
+                            <td class="whitespace-nowrap px-3 py-1.5">{{ r.started ? r.started|date('d.m.Y H:i', 'Europe/Berlin') : '–' }}</td>
+                            <td class="whitespace-nowrap px-3 py-1.5">{{ r.finished ? r.finished|date('d.m.Y H:i', 'Europe/Berlin') : '–' }}</td>
+                            <td class="px-3 py-1.5 text-right">{{ r.duration is null ? '–' : r.duration|number_format(1, ',', '.') }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+
+    <h2 class="mb-1 mt-8 text-lg font-semibold">Dify-Läufe</h2>
+    <p class="mb-2 text-xs text-slate-500">Die letzten Läufe des Content-Workflows (Agent 2 und 3), live aus Dify gelesen.</p>
+    {% if dify_runs is null %}
+        <p class="text-sm text-slate-500">Nicht eingerichtet oder nicht erreichbar.</p>
+    {% elseif dify_runs is empty %}
+        <p class="text-sm text-slate-500">Noch keine Läufe.</p>
+    {% else %}
+        <div class="overflow-x-auto rounded border border-slate-200 bg-white">
+            <table class="w-full text-left text-sm">
+                <thead class="border-b border-slate-200 bg-slate-50 text-xs text-slate-500"><tr><th class="px-3 py-2">Status</th><th class="px-3 py-2">Gestartet</th><th class="px-3 py-2">Beendet</th><th class="px-3 py-2 text-right">Dauer (s)</th><th class="px-3 py-2 text-right">Tokens</th><th class="px-3 py-2">Fehler</th></tr></thead>
+                <tbody>
+                    {% for r in dify_runs %}
+                        {% set hanging = r.status == 'running' and r.started and (now.timestamp - r.started.timestamp) > 1800 %}
+                        <tr class="border-b border-slate-100 last:border-0 align-top">
+                            <td class="px-3 py-1.5"><span class="rounded px-2 py-0.5 text-xs {{ run_badge[r.status] ?? '' }}">{{ run_label[r.status] ?? r.status }}</span>{% if hanging %} <span class="text-xs text-red-700" title="Läuft ungewöhnlich lange">⚠</span>{% endif %}</td>
+                            <td class="whitespace-nowrap px-3 py-1.5">{{ r.started ? r.started|date('d.m.Y H:i', 'Europe/Berlin') : '–' }}</td>
+                            <td class="whitespace-nowrap px-3 py-1.5">{{ r.finished ? r.finished|date('d.m.Y H:i', 'Europe/Berlin') : '–' }}</td>
+                            <td class="px-3 py-1.5 text-right">{{ r.duration is null ? '–' : r.duration|number_format(1, ',', '.') }}</td>
+                            <td class="px-3 py-1.5 text-right">{{ r.tokens is null ? '–' : r.tokens|number_format(0, ',', '.') }}</td>
+                            <td class="max-w-md px-3 py-1.5 text-xs text-red-700">{{ r.error ?? '' }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+{% endblock %}

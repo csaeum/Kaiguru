@@ -1,0 +1,89 @@
+services:
+  # Management app (Symfony, #337). It replaced the old FastAPI cf-review, which has been removed.
+  kaiguru-app:
+    build: ./kaiguru-app
+    image: ${KAIGURU_IMAGE_REGISTRY:-ghcr.io/csaeum}/kaiguru-app:${KAIGURU_IMAGE_TAG:?Set KAIGURU_IMAGE_TAG in .env}
+    container_name: v2-kaiguru-app
+    restart: unless-stopped
+    volumes:
+      # Reference files for "Von Datei zurücksetzen" on the prompt page (read-only)
+      - ../agents/agent3/prompts:/app/reference_prompts:ro
+    environment:
+      APP_SECRET: ${KAIGURU_APP_SECRET}
+      DEFAULT_URI: ${KAIGURU_APP_BASE_URL}
+      # Shown at the bottom of the sidebar
+      APP_VERSION: ${KAIGURU_IMAGE_TAG}
+      # Least-privilege role cf_review. Single values instead of DATABASE_URL, because the
+      # password contains characters that would need URL encoding (see config/packages/doctrine.yaml).
+      DATABASE_HOST: v2-postgres
+      DATABASE_PORT: "5432"
+      DATABASE_NAME: ${CF_DB_NAME}
+      DATABASE_USER: ${CF_DB_USER}
+      DATABASE_PASSWORD: ${CF_DB_PASSWORD}
+      ZITADEL_CLIENT_ID: ${ZITADEL_CLIENT_ID}
+      ZITADEL_CLIENT_SECRET: ${ZITADEL_CLIENT_SECRET}
+      ZITADEL_ISSUER: ${ZITADEL_ISSUER}
+      # The credentials page reads and writes shared.tenant_credentials
+      TENANT_CREDENTIALS_ENCRYPTION_KEY: ${TENANT_CREDENTIALS_ENCRYPTION_KEY}
+      # Status changes start the agents through n8n, restore and language sync call Agent 5 directly.
+      # Agent 5 only writes to hosts in SHOPWARE_WRITE_ALLOWED_HOSTS (#355), so DEV stays away from the real shop.
+      N8N_WEBHOOK_URL: ${N8N_WEBHOOK_URL:-http://v2-n8n:5678/webhook/cf-status-trigger}
+      AGENT5_URL: ${AGENT5_URL:-http://v2-agent5:8005}
+      # Run status of n8n and Dify on the status page (read only).
+      N8N_API_URL: ${N8N_API_URL:-http://v2-n8n:5678/api/v1}
+      N8N_API_KEY: ${N8N_API_KEY:-}
+      DIFY_API_BASE: ${DIFY_API_BASE:-http://v2-dify-api:5001/v1}
+      DIFY_API_KEY: ${DIFY_API_KEY:-}
+      # Shared secret, sent as X-Internal-Token to n8n and Agent 5
+      INTERNAL_AGENT_TOKEN: ${INTERNAL_AGENT_TOKEN}
+    ports:
+      - "8090:8000"
+    networks:
+      - v2-net
+
+  n8n:
+    # Issue #239: Kaiguru selbst hat n8n noch nie gestartet (kein IST-Stand ermittelbar) --
+    # gepinnt auf die auf dem Referenzsystem tatsaechlich laufende, validierte Version,
+    # damit dorthin migrierte Workflows nicht durch einen impliziten Versionssprung brechen.
+    image: n8nio/n8n:2.27.4
+    container_name: v2-n8n
+    restart: unless-stopped
+    environment:
+      DB_TYPE: postgresdb
+      DB_POSTGRESDB_HOST: v2-postgres
+      DB_POSTGRESDB_PORT: 5432
+      DB_POSTGRESDB_DATABASE: ${N8N_DB_NAME}
+      DB_POSTGRESDB_USER: ${N8N_DB_USER}
+      DB_POSTGRESDB_PASSWORD: ${N8N_DB_PASSWORD}
+      N8N_HOST: 0.0.0.0
+      N8N_PORT: 5678
+      N8N_PROTOCOL: http
+      WEBHOOK_URL: http://v2-n8n:5678
+      GENERIC_TIMEZONE: Europe/Berlin
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY}
+      N8N_EMAIL_MODE: smtp
+      N8N_SMTP_HOST: ${SMTP_HOST}
+      N8N_SMTP_PORT: ${SMTP_PORT}
+      N8N_SMTP_USER: ${SMTP_USER}
+      N8N_SMTP_PASS: ${SMTP_PASSWORD}
+      N8N_SMTP_SENDER: ${SMTP_FROM}
+      N8N_SMTP_SSL: "false"
+      N8N_SECURE_COOKIE: "false"
+      POSTIZ_API_URL: ${POSTIZ_API_URL}
+      POSTIZ_API_KEY: ${POSTIZ_API_KEY}
+    ports:
+      # Issue #272: bewusst NUR auf localhost gebunden. Der Agenten-Trigger laeuft
+      # containerintern ueber v2-net (http://v2-n8n:5678/webhook/...) und ist davon nicht
+      # betroffen -- dieser Host-Port dient allein der n8n-Oberflaeche/API. Offen im LAN war
+      # er ein kompletter Auth-Bypass (n8n ist die einzige UI ohne SSO, wer sie erreicht,
+      # bekommt alle n8n-Credentials + Code-Node). Zugriff jetzt per SSH-Tunnel, siehe
+      # docs/setup.md.
+      - "127.0.0.1:5678:5678"
+    volumes:
+      - /mnt/docker/SEO-CF-v2/n8n:/home/node/.n8n
+    networks:
+      - v2-net
+
+networks:
+  v2-net:
+    external: true

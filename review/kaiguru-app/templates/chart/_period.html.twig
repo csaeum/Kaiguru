@@ -1,0 +1,21 @@
+{# Expects: period (App\Chart\Period). Links keep all other query parameters (tenant, sales_channel, ...). #}
+{% set route = app.request.attributes.get('_route') %}
+{% set base = app.request.query.all|filter((v, k) => k not in ['range', 'from', 'to']) %}
+<div class="mb-4 flex flex-wrap items-center gap-2 text-sm" data-period>
+    <span class="text-slate-500">Zeitraum:</span>
+    {% for days, label in constant('App\\Chart\\Period::PRESETS') %}
+        {# URL comes from the router, no user input. #}
+        {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+        <a href="{{ path(route, base|merge({range: days})) }}" class="rounded px-2 py-1 {{ period.preset == days ? 'bg-slate-200 font-medium' : 'text-slate-600 hover:bg-slate-100' }}">{{ label }}</a>
+    {% endfor %}
+    <form method="get" action="{{ path(route) }}" class="flex flex-wrap items-center gap-1 rounded border px-2 py-1 {{ period.preset is null ? 'border-slate-400 bg-slate-100' : 'border-slate-200' }}">
+        {% for key, value in base %}
+            {% if value is not iterable %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endif %}
+        {% endfor %}
+        <label class="text-slate-500" for="period-from">von</label>
+        <input id="period-from" type="date" name="from" value="{{ period.from|date('Y-m-d') }}" max="{{ 'now'|date('Y-m-d') }}" required class="rounded border border-slate-300 px-1 py-0.5">
+        <label class="text-slate-500" for="period-to">bis</label>
+        <input id="period-to" type="date" name="to" value="{{ period.to|date('Y-m-d') }}" max="{{ 'now'|date('Y-m-d') }}" required class="rounded border border-slate-300 px-1 py-0.5">
+        <button type="submit" class="rounded bg-slate-800 px-2 py-0.5 text-white">Anzeigen</button>
+    </form>
+</div>

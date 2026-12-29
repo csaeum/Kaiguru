@@ -1,0 +1,96 @@
+{% extends 'layout.html.twig' %}
+
+{% block title %}Strukturierte Daten{% endblock %}
+
+{% block content %}
+    <h1 class="mb-1 text-xl font-semibold">Strukturierte Daten</h1>
+    <p class="mb-3 text-sm text-slate-500">JSON-LD, Microdata und RDFa je Seitentyp, Markt {{ channel }}. Stand des letzten Screaming-Frog-Crawls (wöchentlich). Gezählt werden indexierbare Seiten mit Status 200. „Fehler“ und „Warnungen“ kommen aus der Schema.org-Validierung, „Rich-Result-Fehler“ aus Googles Anforderungen.</p>
+
+    <p class="mb-3 text-sm">
+        {# URL comes from the router, no user input. #}
+        {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+        <a href="{{ path('crawl_export', {tenant: active_tenant()}) }}" class="font-medium text-sky-700 hover:underline">Fehler und ganzen Crawl herunterladen (CSV)</a>
+        <span class="text-slate-500">, bleibt bis zum nächsten Crawl stehen.</span>
+    </p>
+
+    <div class="mb-4 flex flex-wrap items-center gap-2">
+        <span class="text-sm text-slate-500">Markt:</span>
+        {% for c in channels %}
+            {# URL comes from the router, no user input. #}
+            {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+            <a href="{{ path('structured_data', {tenant: active_tenant(), sales_channel: c}) }}" class="rounded px-2 py-1 text-sm {{ c == channel ? 'bg-slate-200 font-medium' : 'text-slate-600 hover:bg-slate-100' }}">{{ c }}</a>
+        {% endfor %}
+    </div>
+
+    {% if coverage is empty %}
+        <p class="rounded border border-slate-200 bg-white p-4 text-sm text-slate-500">Für diesen Markt liegen noch keine Crawl-Daten mit Seitentyp vor.</p>
+    {% else %}
+        <h2 class="mb-2 text-lg font-semibold">Abdeckung je Seitentyp</h2>
+        <div class="mb-6 overflow-x-auto rounded border border-slate-200 bg-white">
+            <table class="w-full text-left text-sm">
+                <thead class="border-b border-slate-200 bg-slate-50 text-xs text-slate-500">
+                    <tr>
+                        <th class="px-3 py-2">Seitentyp</th>
+                        <th class="px-3 py-2 text-right">Seiten</th>
+                        <th class="px-3 py-2 text-right">mit Daten</th>
+                        <th class="px-3 py-2 text-right">Abdeckung</th>
+                        <th class="px-3 py-2 text-right">mit Fehlern</th>
+                        <th class="px-3 py-2 text-right">mit Warnungen</th>
+                        <th class="px-3 py-2 text-right">mit Rich-Result-Fehlern</th>
+                        <th class="px-3 py-2">Schema.org-Typen (Seiten)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for c in coverage %}
+                        <tr class="border-b border-slate-100 last:border-0 align-top">
+                            <td class="px-3 py-1.5">{{ c.page_type }}</td>
+                            <td class="px-3 py-1.5 text-right">{{ c.pages|number_format(0, ',', '.') }}</td>
+                            <td class="px-3 py-1.5 text-right">{{ c.with_data|number_format(0, ',', '.') }}</td>
+                            <td class="px-3 py-1.5 text-right {{ c.with_data < c.pages ? 'text-amber-700' : '' }}">{{ (c.with_data / c.pages * 100)|number_format(0, ',', '.') }} %</td>
+                            <td class="px-3 py-1.5 text-right {{ c.with_errors > 0 ? 'text-red-700' : '' }}">{{ c.with_errors|number_format(0, ',', '.') }}</td>
+                            <td class="px-3 py-1.5 text-right">{{ c.with_warnings|number_format(0, ',', '.') }}</td>
+                            <td class="px-3 py-1.5 text-right {{ c.with_rich_errors > 0 ? 'text-red-700' : '' }}">{{ c.with_rich_errors|number_format(0, ',', '.') }}</td>
+                            <td class="px-3 py-1.5 text-xs text-slate-600">
+                                {% for type, pages in usage[c.page_type] ?? {} %}{{ type }} ({{ pages }}){{ not loop.last ? ', ' : '' }}{% else %}–{% endfor %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <h2 class="mb-2 text-lg font-semibold">Häufigste Meldungen</h2>
+        <div class="mb-6 overflow-x-auto rounded border border-slate-200 bg-white">
+            <table class="w-full text-left text-sm">
+                <thead class="border-b border-slate-200 bg-slate-50 text-xs text-slate-500">
+                    <tr>
+                        <th class="px-3 py-2">Schweregrad</th>
+                        <th class="px-3 py-2">Funktion</th>
+                        <th class="px-3 py-2">Meldung</th>
+                        <th class="px-3 py-2 text-right">Seiten</th>
+                        <th class="px-3 py-2 text-right">Vorkommen</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for i in top_issues %}
+                        <tr class="border-b border-slate-100 last:border-0 align-top">
+                            <td class="px-3 py-1.5 {{ i.severity == 'Fehler' ? 'text-red-700' : 'text-slate-600' }}">{{ i.severity }}</td>
+                            <td class="px-3 py-1.5 text-xs text-slate-600">{{ i.validation_type ?? '–' }}</td>
+                            <td class="px-3 py-1.5">{{ i.problem }}</td>
+                            <td class="px-3 py-1.5 text-right">{{ i.pages|number_format(0, ',', '.') }}</td>
+                            <td class="px-3 py-1.5 text-right">{{ i.occurrences|number_format(0, ',', '.') }}</td>
+                        </tr>
+                    {% else %}
+                        <tr><td colspan="5" class="px-3 py-4 text-center text-slate-500">Noch keine Meldungen gespeichert, sie kommen mit dem nächsten Crawl.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <h2 class="mb-2 text-lg font-semibold">Seiten mit Validierungsproblemen</h2>
+        {% include 'chart/_structured_data_pages.html.twig' with {pages: invalid, empty_text: 'Keine Seite mit Fehlern oder Warnungen.'} %}
+
+        <h2 class="mb-2 mt-6 text-lg font-semibold">Seiten ohne strukturierte Daten</h2>
+        {% include 'chart/_structured_data_pages.html.twig' with {pages: missing, empty_text: 'Alle Seiten haben strukturierte Daten.'} %}
+    {% endif %}
+{% endblock %}

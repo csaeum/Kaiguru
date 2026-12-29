@@ -1,0 +1,1012 @@
+{
+  "configVersion" : "25.1",
+  "crawlConfig" : {
+    "crawlImages" : false,
+    "storeImages" : false,
+    "crawlMedia" : false,
+    "storeMedia" : false,
+    "crawlCSS" : false,
+    "storeCSS" : false,
+    "crawlJavaScript" : false,
+    "storeJavaScript" : false,
+    "crawlSWF" : false,
+    "storeSWF" : false,
+    "crawlInternalLinks" : true,
+    "storeInternalLinks" : true,
+    "crawlExternalLinks" : true,
+    "storeExternalLinks" : true,
+    "followInternalNoFollow" : false,
+    "followExternalNoFollow" : false,
+    "limitCrawlTotal" : true,
+    "crawlTotalLimit" : 20000,
+    "limitSearchDepth" : true,
+    "searchDepthLimit" : 5,
+    "maxThreads" : 2,
+    "checkLinksOutsideFolder" : true,
+    "responseTimeoutInSeconds" : 20,
+    "requestAuthentication" : true,
+    "max5xxRetries" : 0,
+    "connectionFailureRetries" : 2,
+    "alwaysFollowRedirects" : false,
+    "respectNoindex" : false,
+    "respectCanonical" : false,
+    "maxRedirects" : 10,
+    "maxURLLength" : 10000,
+    "limitMaxFolderDepth" : false,
+    "maxFolderDepth" : 5,
+    "limitMaxNumQueryStrings" : false,
+    "maxNumQueryStrings" : 5,
+    "crawlCanonicals" : true,
+    "storeCanonicals" : true,
+    "showInternalBlockedByRobots" : true,
+    "showExternalBlockedByRobots" : true,
+    "extractImgSrcSet" : false,
+    "crawlRelNextPrev" : false,
+    "storeRelNextPrev" : true,
+    "respectRelNextPrev" : false,
+    "crawlerMode" : "STANDARD",
+    "ajaxTimeoutMillis" : 5000,
+    "renderWaitMode" : "NETWORK_IDLE",
+    "renderWindowResizeTimeoutMillis" : 1000,
+    "renderWindowRotate" : false,
+    "flattenShadowDomHtml" : true,
+    "flattenIframeHtml" : true,
+    "allowRenderScreenShots" : true,
+    "storeChromeConsoleLog" : false,
+    "webSiteArchiveMode" : "NONE",
+    "crawlHreflang" : false,
+    "storeHreflang" : true,
+    "allowBlobUrls" : true,
+    "renderWindowConfig" : {
+      "width" : 411,
+      "height" : 731,
+      "deviceScaleFactor" : 1.0,
+      "isMobile" : true,
+      "touchEnabled" : true,
+      "resizeToContent" : true
+    },
+    "storeOriginalHtml" : false,
+    "storeRenderedHtml" : false,
+    "storePDF" : false,
+    "extractPDFInfo" : false,
+    "extractPDFLinks" : true,
+    "extractPDFLinkText" : false,
+    "alwaysFollowCanonicals" : false,
+    "crawlSitemaps" : true,
+    "autoDiscoverSitemaps" : true,
+    "crawlSpecifiedSitemaps" : false,
+    "sitemapUrls" : [ ],
+    "robotsTxtMode" : "RESPECT",
+    "crawlAmpHtmlLinks" : false,
+    "storeAmpHtmlLinks" : false,
+    "respectHsts" : false,
+    "respectSelfRefMetaRefresh" : false,
+    "ignoreNonIndexableUrlsForIssues" : true,
+    "ignorePaginatedUrlsForDuplicateFilters" : true,
+    "maxLinks" : 10000,
+    "maxPageSizeBytes" : 50000000,
+    "crawlMetaRefresh" : true,
+    "storeMetaRefresh" : true,
+    "extractPageTitles" : true,
+    "extractMetaDescription" : true,
+    "extractMetaKeywords" : true,
+    "extractMetaRobots" : true,
+    "extractH1" : true,
+    "extractH2" : true,
+    "extractIndexability" : true,
+    "extractWordCount" : true,
+    "extractTextToCodeRatio" : true,
+    "extractHashValue" : true,
+    "extractPageSize" : true,
+    "extractResponseTime" : true,
+    "extractLastModified" : true,
+    "extractXRobots" : true,
+    "extractForms" : true,
+    "extractSocialMetaTags" : true,
+    "crawlIframes" : true,
+    "storeIframes" : true,
+    "crawlFragmentIdentifiers" : false,
+    "extractHttpHeader" : false,
+    "extractCookies" : false,
+    "cookieStorage" : "SESSION",
+    "limitCrawlPerDepth" : false,
+    "perDepthCrawlLimit" : 1000,
+    "calculateReadability" : false,
+    "performHtmlValidation" : false,
+    "isGreenWebHost" : false,
+    "assumeHtml" : false,
+    "crawlMobileAltLinks" : false,
+    "storeMobileAltLinks" : false,
+    "inspectAccessibility" : false,
+    "limitPerSubdomain" : false,
+    "perSubdomainLimit" : 1000,
+    "crawlInvalidLinks" : false,
+    "storeUncrawlableLinks" : false
+  },
+  "excludeManager" : {
+    "rawExcludeListString" : ""
+  },
+  "linkPathExcludeManager" : {
+    "rawExcludeListString" : ""
+  },
+  "internalUrlConfig" : {
+    "searchAllSubdomains" : false,
+    "rawInternalString" : "",
+    "crawlOutsideStartFolder" : true,
+    "rawUrlsToConsiderInternalString" : ""
+  },
+  "userAgentConfig" : {
+    "userAgent" : "Screaming Frog SEO Spider/25.1",
+    "robotsUserAgent" : "Screaming Frog SEO Spider"
+  },
+  "performanceConfig" : {
+    "limitPerformance" : true,
+    "urlRequestsPerSecond" : 3.0,
+    "autoThrottleEnabled" : true,
+    "rateLimitRetries" : 3,
+    "pauseCrawlOnHostUnreachable" : true,
+    "stopCrawlOnExcessiveRetryAfter" : true
+  },
+  "urlRewritingConfig" : {
+    "convertToHttps" : false,
+    "wwwMode" : "AS_LINKED",
+    "trailingSlashMode" : "AS_LINKED",
+    "convertToLowercase" : false,
+    "regexRules" : [ ],
+    "removeParameters" : [ ],
+    "removeAllParameters" : false,
+    "percentEncodingMode" : "UPPER"
+  },
+  "filterWatermarkConfig" : {
+    "titleMinPixels" : 200,
+    "titleMaxPixels" : 561,
+    "titleMinCharacters" : 30,
+    "titleMaxCharacters" : 60,
+    "descriptionMinPixels" : 400,
+    "descriptionMaxPixels" : 985,
+    "descriptionMinCharacters" : 70,
+    "descriptionMaxCharacters" : 155,
+    "highExternalOutlinks" : 10,
+    "highInternalOutlinks" : 1000,
+    "highCrawlDepth" : 3,
+    "uriMaxCharacters" : 115,
+    "h1MaxCharacters" : 70,
+    "h2MaxCharacters" : 70,
+    "imageMaxSizeKiloBytes" : 100,
+    "imageAltTextMaxCharacters" : 100,
+    "lowContentWordCount" : 200,
+    "validDocumentMaxSizeMb" : 2,
+    "validResourceMaxSizeMb" : 2
+  },
+  "customExtractionConfig" : {
+    "filters" : [
+      {
+        "name" : "body_class",
+        "extractionType" : "CSSPATH",
+        "dataType" : "INNER_TEXT",
+        "expression" : "body",
+        "attribute" : "class"
+      }
+    ]
+  },
+  "ga4Config" : {
+    "dateRangeConfig" : {
+      "startDate" : "2026-10-23",
+      "endDate" : "2026-11-21",
+      "relativeDateRange" : "PAST_30_DAYS"
+    },
+    "ignoreUrlTrailingSlash" : true,
+    "ignoreUrlCase" : false,
+    "limitMaxResults" : true,
+    "maxResults" : 100000,
+    "dimensionFilterConfig" : {
+      "type" : "NONE",
+      "value" : ""
+    },
+    "crawlResults" : false,
+    "enabled" : false,
+    "userSelectedDimensions" : [ {
+      "columnHdrType" : "SESSIONS",
+      "gaName" : "sessions",
+      "friendlyName" : "Sessions",
+      "tableIndex" : 0,
+      "dimension" : "landingPagePlusQueryString"
+    }, {
+      "columnHdrType" : "SCREEN_PAGE_VIEWS",
+      "gaName" : "screenPageViews",
+      "friendlyName" : "Views",
+      "tableIndex" : 1,
+      "dimension" : "landingPagePlusQueryString"
+    }, {
+      "columnHdrType" : "ENGAGED_SESSIONS",
+      "gaName" : "engagedSessions",
+      "friendlyName" : "Engaged sessions",
+      "tableIndex" : 2,
+      "dimension" : "landingPagePlusQueryString"
+    }, {
+      "columnHdrType" : "ENGAGEMENT_RATE",
+      "gaName" : "engagementRate",
+      "friendlyName" : "Engagement rate",
+      "tableIndex" : 3,
+      "dimension" : "landingPagePlusQueryString"
+    }, {
+      "columnHdrType" : "KEY_EVENTS",
+      "gaName" : "keyEvents",
+      "friendlyName" : "Key events",
+      "tableIndex" : 4,
+      "dimension" : "landingPagePlusQueryString"
+    }, {
+      "columnHdrType" : "EVENT_COUNT",
+      "gaName" : "eventCount",
+      "friendlyName" : "Event count",
+      "tableIndex" : 5,
+      "dimension" : "landingPagePlusQueryString"
+    }, {
+      "columnHdrType" : "TOTAL_REVENUE",
+      "gaName" : "totalRevenue",
+      "friendlyName" : "Total revenue",
+      "tableIndex" : 6,
+      "dimension" : "landingPagePlusQueryString"
+    }, {
+      "columnHdrType" : "ADD_TO_CARTS",
+      "gaName" : "addToCarts",
+      "friendlyName" : "Add-to-carts",
+      "tableIndex" : 7,
+      "dimension" : "landingPagePlusQueryString"
+    }, {
+      "columnHdrType" : "CHECKOUTS",
+      "gaName" : "checkouts",
+      "friendlyName" : "Checkouts",
+      "tableIndex" : 8,
+      "dimension" : "landingPagePlusQueryString"
+    }, {
+      "columnHdrType" : "ECOMMERCE_PURCHASES",
+      "gaName" : "ecommercePurchases",
+      "friendlyName" : "Ecommerce purchases",
+      "tableIndex" : 9,
+      "dimension" : "landingPagePlusQueryString"
+    }, {
+      "columnHdrType" : "ITEM_LIST_CLICK_EVENTS",
+      "gaName" : "itemListClickEvents",
+      "friendlyName" : "Item list clicks",
+      "tableIndex" : 10,
+      "dimension" : "landingPagePlusQueryString"
+    }, {
+      "columnHdrType" : "ITEM_LIST_CLICK_THROUGH_RATE",
+      "gaName" : "itemListClickThroughRate",
+      "friendlyName" : "Item list click through rate",
+      "tableIndex" : 11,
+      "dimension" : "landingPagePlusQueryString"
+    }, {
+      "columnHdrType" : "ITEM_LIST_VIEW_EVENTS",
+      "gaName" : "itemListViewEvents",
+      "friendlyName" : "Item list views",
+      "tableIndex" : 12,
+      "dimension" : "landingPagePlusQueryString"
+    }, {
+      "columnHdrType" : "ITEM_PROMOTION_CLICK_THROUGH_RATE",
+      "gaName" : "itemPromotionClickThroughRate",
+      "friendlyName" : "Item promotion click through rate",
+      "tableIndex" : 13,
+      "dimension" : "landingPagePlusQueryString"
+    }, {
+      "columnHdrType" : "PROMOTION_CLICKS",
+      "gaName" : "promotionClicks",
+      "friendlyName" : "Item promotion clicks",
+      "tableIndex" : 14,
+      "dimension" : "landingPagePlusQueryString"
+    }, {
+      "columnHdrType" : "PROMOTION_VIEWS",
+      "gaName" : "promotionViews",
+      "friendlyName" : "Item promotion views",
+      "tableIndex" : 15,
+      "dimension" : "landingPagePlusQueryString"
+    }, {
+      "columnHdrType" : "ITEMS_PURCHASED",
+      "gaName" : "itemsPurchased",
+      "friendlyName" : "Item purchase quantity",
+      "tableIndex" : 16,
+      "dimension" : "landingPagePlusQueryString"
+    }, {
+      "columnHdrType" : "ITEM_REVENUE",
+      "gaName" : "itemRevenue",
+      "friendlyName" : "Item revenue",
+      "tableIndex" : 17,
+      "dimension" : "landingPagePlusQueryString"
+    }, {
+      "columnHdrType" : "ITEM_VIEW_EVENTS",
+      "gaName" : "itemViewEvents",
+      "friendlyName" : "Item views",
+      "tableIndex" : 18,
+      "dimension" : "landingPagePlusQueryString"
+    }, {
+      "columnHdrType" : "ITEMS_ADDED_TO_CART",
+      "gaName" : "itemsAddedToCart",
+      "friendlyName" : "Items added to cart",
+      "tableIndex" : 19,
+      "dimension" : "landingPagePlusQueryString"
+    }, {
+      "columnHdrType" : "ITEMS_CHECKED_OUT",
+      "gaName" : "itemsCheckedOut",
+      "friendlyName" : "Items checked out",
+      "tableIndex" : 20,
+      "dimension" : "landingPagePlusQueryString"
+    }, {
+      "columnHdrType" : "ITEMS_CLICKED_IN_LIST",
+      "gaName" : "itemsClickedInList",
+      "friendlyName" : "Items clicked in list",
+      "tableIndex" : 21,
+      "dimension" : "landingPagePlusQueryString"
+    }, {
+      "columnHdrType" : "ITEMS_CLICKED_IN_PROMOTION",
+      "gaName" : "itemsClickedInPromotion",
+      "friendlyName" : "Items clicked in promotion",
+      "tableIndex" : 22,
+      "dimension" : "landingPagePlusQueryString"
+    }, {
+      "columnHdrType" : "ITEMS_VIEWED",
+      "gaName" : "itemsViewed",
+      "friendlyName" : "Items viewed",
+      "tableIndex" : 23,
+      "dimension" : "landingPagePlusQueryString"
+    }, {
+      "columnHdrType" : "ITEMS_VIEWED_IN_LIST",
+      "gaName" : "itemsViewedInList",
+      "friendlyName" : "Items viewed in list",
+      "tableIndex" : 24,
+      "dimension" : "landingPagePlusQueryString"
+    }, {
+      "columnHdrType" : "ITEMS_VIEWED_IN_PROMOTION",
+      "gaName" : "itemsViewedInPromotion",
+      "friendlyName" : "Items viewed in promotion",
+      "tableIndex" : 25,
+      "dimension" : "landingPagePlusQueryString"
+    }, {
+      "columnHdrType" : "PURCHASE_REVENUE",
+      "gaName" : "purchaseRevenue",
+      "friendlyName" : "Purchase revenue",
+      "tableIndex" : 26,
+      "dimension" : "landingPagePlusQueryString"
+    }, {
+      "columnHdrType" : "SHIPPING_AMOUNT",
+      "gaName" : "shippingAmount",
+      "friendlyName" : "Shipping amount",
+      "tableIndex" : 27,
+      "dimension" : "landingPagePlusQueryString"
+    }, {
+      "columnHdrType" : "TAX_AMOUNT",
+      "gaName" : "taxAmount",
+      "friendlyName" : "Tax amount",
+      "tableIndex" : 28,
+      "dimension" : "landingPagePlusQueryString"
+    }, {
+      "columnHdrType" : "TRANSACTIONS",
+      "gaName" : "transactions",
+      "friendlyName" : "Transactions",
+      "tableIndex" : 29,
+      "dimension" : "landingPagePlusQueryString"
+    }, {
+      "columnHdrType" : "TRANSACTIONS_PER_PURCHASER",
+      "gaName" : "transactionsPerPurchaser",
+      "friendlyName" : "Transactions per purchaser",
+      "tableIndex" : 30,
+      "dimension" : "landingPagePlusQueryString"
+    }, {
+      "columnHdrType" : "CONVERSIONS",
+      "gaName" : "conversions",
+      "friendlyName" : "Conversions",
+      "tableIndex" : 31,
+      "dimension" : "landingPagePlusQueryString"
+    }, {
+      "columnHdrType" : "EVENT_COUNT_PER_USER",
+      "gaName" : "eventCountPerUser",
+      "friendlyName" : "Event count per user",
+      "tableIndex" : 32,
+      "dimension" : "landingPagePlusQueryString"
+    }, {
+      "columnHdrType" : "EVENT_VALUE",
+      "gaName" : "eventValue",
+      "friendlyName" : "Event value",
+      "tableIndex" : 33,
+      "dimension" : "landingPagePlusQueryString"
+    }, {
+      "columnHdrType" : "EVENTS_PER_SESSION",
+      "gaName" : "eventsPerSession",
+      "friendlyName" : "Events per session",
+      "tableIndex" : 34,
+      "dimension" : "landingPagePlusQueryString"
+    }, {
+      "columnHdrType" : "CART_TO_VIEW_RATE",
+      "gaName" : "cartToViewRate",
+      "friendlyName" : "Cart-to-view rate",
+      "tableIndex" : 35,
+      "dimension" : "landingPagePlusQueryString"
+    }, {
+      "columnHdrType" : "PURCHASE_TO_VIEW_RATE",
+      "gaName" : "purchaseToViewRate",
+      "friendlyName" : "Purchase-to-view rate",
+      "tableIndex" : 36,
+      "dimension" : "landingPagePlusQueryString"
+    }, {
+      "columnHdrType" : "PURCHASER_CONVERSION_RATE",
+      "gaName" : "purchaserConversionRate",
+      "friendlyName" : "Purchaser conversion",
+      "tableIndex" : 37,
+      "dimension" : "landingPagePlusQueryString"
+    }, {
+      "columnHdrType" : "PURCHASER_RATE",
+      "gaName" : "purchaserRate",
+      "friendlyName" : "Purchaser rate",
+      "tableIndex" : 38,
+      "dimension" : "landingPagePlusQueryString"
+    }, {
+      "columnHdrType" : "TOTAL_AD_REVENUE",
+      "gaName" : "totalAdRevenue",
+      "friendlyName" : "Total ad revenue",
+      "tableIndex" : 39,
+      "dimension" : "landingPagePlusQueryString"
+    }, {
+      "columnHdrType" : "SCREEN_PAGE_VIEWS_PER_SESSION",
+      "gaName" : "screenPageViewsPerSession",
+      "friendlyName" : "Views per session",
+      "tableIndex" : 40,
+      "dimension" : "landingPagePlusQueryString"
+    }, {
+      "columnHdrType" : "PUBLISHER_AD_IMPRESSIONS",
+      "gaName" : "publisherAdImpressions",
+      "friendlyName" : "Ad unit exposure",
+      "tableIndex" : 41,
+      "dimension" : "landingPagePlusQueryString"
+    }, {
+      "columnHdrType" : "PUBLISHER_AD_CLICKS",
+      "gaName" : "publisherAdClicks",
+      "friendlyName" : "Publisher ad impressions",
+      "tableIndex" : 42,
+      "dimension" : "landingPagePlusQueryString"
+    }, {
+      "columnHdrType" : "AD_UNIT_EXPOSURE",
+      "gaName" : "adUnitExposure",
+      "friendlyName" : "Publisher ad clicks",
+      "tableIndex" : 43,
+      "dimension" : "landingPagePlusQueryString"
+    }, {
+      "columnHdrType" : "AVERAGE_PURCHASE_REVENUE_PER_PAYING_USER",
+      "gaName" : "averagePurchaseRevenuePerPayingUser",
+      "friendlyName" : "ARPPU",
+      "tableIndex" : 44,
+      "dimension" : "landingPagePlusQueryString"
+    }, {
+      "columnHdrType" : "AVERAGE_REVENUE_PER_USER",
+      "gaName" : "averageRevenuePerUser",
+      "friendlyName" : "ARPU",
+      "tableIndex" : 45,
+      "dimension" : "landingPagePlusQueryString"
+    }, {
+      "columnHdrType" : "AVERAGE_PURCHASE_REVENUE",
+      "gaName" : "averagePurchaseRevenue",
+      "friendlyName" : "Average purchase revenue",
+      "tableIndex" : 46,
+      "dimension" : "landingPagePlusQueryString"
+    }, {
+      "columnHdrType" : "AVERAGE_PURCHASE_REVENUE_PER_USER",
+      "gaName" : "averagePurchaseRevenuePerUser",
+      "friendlyName" : "Average purchase revenue per user",
+      "tableIndex" : 47,
+      "dimension" : "landingPagePlusQueryString"
+    }, {
+      "columnHdrType" : "AVERAGE_SESSION_DURATION",
+      "gaName" : "averageSessionDuration",
+      "friendlyName" : "Average session duration",
+      "tableIndex" : 48,
+      "dimension" : "landingPagePlusQueryString"
+    }, {
+      "columnHdrType" : "BOUNCE_RATE",
+      "gaName" : "bounceRate",
+      "friendlyName" : "Bounce rate",
+      "tableIndex" : 49,
+      "dimension" : "landingPagePlusQueryString"
+    }, {
+      "columnHdrType" : "SESSION_CONVERSION_RATE",
+      "gaName" : "sessionConversionRate",
+      "friendlyName" : "Session conversion rate",
+      "tableIndex" : 50,
+      "dimension" : "landingPagePlusQueryString"
+    }, {
+      "columnHdrType" : "SESSION_KEY_EVENT_RATE",
+      "gaName" : "sessionKeyEventRate",
+      "friendlyName" : "Session key event rate",
+      "tableIndex" : 51,
+      "dimension" : "landingPagePlusQueryString"
+    }, {
+      "columnHdrType" : "SESSIONS_PER_USER",
+      "gaName" : "sessionsPerUser",
+      "friendlyName" : "Sessions per user",
+      "tableIndex" : 52,
+      "dimension" : "landingPagePlusQueryString"
+    }, {
+      "columnHdrType" : "TOTAL_USERS",
+      "gaName" : "totalUsers",
+      "friendlyName" : "Total users",
+      "tableIndex" : 53,
+      "dimension" : "landingPagePlusQueryString"
+    }, {
+      "columnHdrType" : "NEW_USERS",
+      "gaName" : "newUsers",
+      "friendlyName" : "New users",
+      "tableIndex" : 54,
+      "dimension" : "landingPagePlusQueryString"
+    }, {
+      "columnHdrType" : "ACTIVE_1DAY_USERS",
+      "gaName" : "active1DayUsers",
+      "friendlyName" : "1-day active users",
+      "tableIndex" : 55,
+      "dimension" : "landingPagePlusQueryString"
+    }, {
+      "columnHdrType" : "ACTIVE_7DAY_USERS",
+      "gaName" : "active7DayUsers",
+      "friendlyName" : "7-day active users",
+      "tableIndex" : 56,
+      "dimension" : "landingPagePlusQueryString"
+    }, {
+      "columnHdrType" : "ACTIVE_28DAY_USERS",
+      "gaName" : "active28DayUsers",
+      "friendlyName" : "28-day active users",
+      "tableIndex" : 57,
+      "dimension" : "landingPagePlusQueryString"
+    }, {
+      "columnHdrType" : "ACTIVE_USERS",
+      "gaName" : "activeUsers",
+      "friendlyName" : "Active users",
+      "tableIndex" : 58,
+      "dimension" : "landingPagePlusQueryString"
+    }, {
+      "columnHdrType" : "DAU_PER_MAU",
+      "gaName" : "dauPerMau",
+      "friendlyName" : "DAU / MAU",
+      "tableIndex" : 59,
+      "dimension" : "landingPagePlusQueryString"
+    }, {
+      "columnHdrType" : "DAU_PER_WAU",
+      "gaName" : "dauPerWau",
+      "friendlyName" : "DAU / WAU",
+      "tableIndex" : 60,
+      "dimension" : "landingPagePlusQueryString"
+    }, {
+      "columnHdrType" : "FIRST_TIME_PURCHASER_CONVERSION_RATE",
+      "gaName" : "firstTimePurchaserConversionRate",
+      "friendlyName" : "First-time purchaser conversion",
+      "tableIndex" : 61,
+      "dimension" : "landingPagePlusQueryString"
+    }, {
+      "columnHdrType" : "FIRST_TIME_PURCHASER_RATE",
+      "gaName" : "firstTimePurchaserRate",
+      "friendlyName" : "First-time purchaser rate",
+      "tableIndex" : 62,
+      "dimension" : "landingPagePlusQueryString"
+    }, {
+      "columnHdrType" : "FIRST_TIME_PURCHASERS",
+      "gaName" : "firstTimePurchasers",
+      "friendlyName" : "First time purchasers",
+      "tableIndex" : 63,
+      "dimension" : "landingPagePlusQueryString"
+    }, {
+      "columnHdrType" : "FIRST_TIME_PURCHASERS_PER_NEW_USER",
+      "gaName" : "firstTimePurchasersPerNewUser",
+      "friendlyName" : "First-time purchasers per new user",
+      "tableIndex" : 64,
+      "dimension" : "landingPagePlusQueryString"
+    }, {
+      "columnHdrType" : "TOTAL_PURCHASERS",
+      "gaName" : "totalPurchasers",
+      "friendlyName" : "Total purchasers",
+      "tableIndex" : 65,
+      "dimension" : "landingPagePlusQueryString"
+    }, {
+      "columnHdrType" : "USER_CONVERSION_RATE",
+      "gaName" : "userConversionRate",
+      "friendlyName" : "User conversion rate",
+      "tableIndex" : 66,
+      "dimension" : "landingPagePlusQueryString"
+    }, {
+      "columnHdrType" : "USER_KEY_EVENT_RATE",
+      "gaName" : "userKeyEventRate",
+      "friendlyName" : "User key event rate",
+      "tableIndex" : 67,
+      "dimension" : "landingPagePlusQueryString"
+    }, {
+      "columnHdrType" : "USER_ENGAGEMENT_DURATION",
+      "gaName" : "userEngagementDuration",
+      "friendlyName" : "User engagement",
+      "tableIndex" : 68,
+      "dimension" : "landingPagePlusQueryString"
+    }, {
+      "columnHdrType" : "WAU_PER_MAU",
+      "gaName" : "wauPerMau",
+      "friendlyName" : "WAU / MAU",
+      "tableIndex" : 69,
+      "dimension" : "landingPagePlusQueryString"
+    } ],
+    "userSelectedMetrics" : {
+      "headers" : [ {
+        "columnHdrType" : "SESSIONS",
+        "gaName" : "sessions",
+        "friendlyName" : "Sessions",
+        "tableIndex" : 0,
+        "dimension" : "landingPagePlusQueryString"
+      }, {
+        "columnHdrType" : "SCREEN_PAGE_VIEWS",
+        "gaName" : "screenPageViews",
+        "friendlyName" : "Views",
+        "tableIndex" : 1,
+        "dimension" : "landingPagePlusQueryString"
+      }, {
+        "columnHdrType" : "ENGAGED_SESSIONS",
+        "gaName" : "engagedSessions",
+        "friendlyName" : "Engaged sessions",
+        "tableIndex" : 2,
+        "dimension" : "landingPagePlusQueryString"
+      }, {
+        "columnHdrType" : "ENGAGEMENT_RATE",
+        "gaName" : "engagementRate",
+        "friendlyName" : "Engagement rate",
+        "tableIndex" : 3,
+        "dimension" : "landingPagePlusQueryString"
+      }, {
+        "columnHdrType" : "KEY_EVENTS",
+        "gaName" : "keyEvents",
+        "friendlyName" : "Key events",
+        "tableIndex" : 4,
+        "dimension" : "landingPagePlusQueryString"
+      }, {
+        "columnHdrType" : "EVENT_COUNT",
+        "gaName" : "eventCount",
+        "friendlyName" : "Event count",
+        "tableIndex" : 5,
+        "dimension" : "landingPagePlusQueryString"
+      }, {
+        "columnHdrType" : "TOTAL_REVENUE",
+        "gaName" : "totalRevenue",
+        "friendlyName" : "Total revenue",
+        "tableIndex" : 6,
+        "dimension" : "landingPagePlusQueryString"
+      } ]
+    }
+  },
+  "gscConfig" : {
+    "dateRangeConfig" : {
+      "startDate" : "2026-10-23",
+      "endDate" : "2026-11-21",
+      "relativeDateRange" : "PAST_30_DAYS"
+    },
+    "general" : {
+      "ignoreUrlTrailingSlash" : true,
+      "ignoreUrlCase" : false,
+      "limitMaxResults" : true,
+      "maxResults" : 100000,
+      "crawlResults" : false
+    },
+    "device" : "ALL",
+    "country" : "NONE",
+    "type" : "WEB",
+    "filterOperator" : "NONE",
+    "searchQueryFilter" : "",
+    "enabled" : false
+  },
+  "customRobotsConfig" : {
+    "robots" : { }
+  },
+  "majesticConfig" : {
+    "enabled" : false,
+    "dataSource" : "FRESH",
+    "enabledColumns" : [ "EXTERNAL_BACKLINKS_EXACT", "REFERRING_DOMAINS_EXACT", "TRUST_FLOW_EXACT", "CITATION_FLOW_EXACT" ]
+  },
+  "ahrefsConfig" : {
+    "enabled" : false,
+    "metrics" : [ "AHREFS_RANK_HTTP_AND_HTTPS", "BACKLINKS_EXACT_HTTP_AND_HTTPS", "REFDOMAINS_EXACT_HTTP_AND_HTTPS", "TRAFFIC_EXACT_HTTP_AND_HTTPS", "COST_EXACT_HTTP_AND_HTTPS", "KEYWORDS_HTTP_AND_HTTPS" ],
+    "countryFilter" : "NONE",
+    "volumeMode" : "MONTHLY"
+  },
+  "mozConfig" : {
+    "enabled" : false,
+    "metrics" : [ "PAGE_AUTHORITY", "EXTERNAL_PAGES_TO_PAGE" ]
+  },
+  "customHttpHeadersConfig" : {
+    "httpHeaders" : [ {
+      "name" : "Accept",
+      "value" : "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
+    }, {
+      "name" : "Accept-Encoding",
+      "value" : "gzip"
+    }, {
+      "name" : "Cache-Control",
+      "value" : "no-cache"
+    }, {
+      "name" : "Pragma",
+      "value" : "no-cache"
+    } ]
+  },
+  "sitemapConfig" : {
+    "includeLastMod" : true,
+    "lastModMode" : "SERVER_RESPONSE",
+    "lastModCustomDate" : "2026-11-22",
+    "includePriority" : true,
+    "crawlDepthToPriority" : {
+      "0" : 1.0,
+      "1" : 0.9,
+      "2" : 0.8,
+      "3" : 0.7000000000000001,
+      "4" : 0.6000000000000001,
+      "5" : 0.5000000000000001
+    },
+    "includeChangeFrequency" : true,
+    "changeFrequencyMode" : "SERVER_RESPONSE",
+    "crawlDepthToChangeFrequency" : {
+      "0" : "DAILY",
+      "1" : "DAILY",
+      "2" : "DAILY",
+      "3" : "DAILY",
+      "4" : "DAILY",
+      "5" : "DAILY"
+    },
+    "includeNoindexPages" : false,
+    "includeCanonicalised" : false,
+    "includePaginated" : false,
+    "includeHTML" : true,
+    "includePdfs" : false,
+    "includeImages" : false,
+    "includeHreflang" : false,
+    "includeNoindexImages" : false,
+    "includeOnlyRelevantImages" : true,
+    "relevantImagesInlinks" : 10,
+    "imageCDNRegexes" : [ ],
+    "includeNoResponse" : false,
+    "includeBlockedByRobots" : false,
+    "include2xx" : true,
+    "include3xx" : false,
+    "include4xx" : false,
+    "include5xx" : false,
+    "createBySegment" : false
+  },
+  "imagesSitemapConfig" : {
+    "includeLastMod" : true,
+    "lastModMode" : "SERVER_RESPONSE",
+    "lastModCustomDate" : "2026-11-22",
+    "includePriority" : true,
+    "crawlDepthToPriority" : {
+      "0" : 1.0,
+      "1" : 0.9,
+      "2" : 0.8,
+      "3" : 0.7000000000000001,
+      "4" : 0.6000000000000001,
+      "5" : 0.5000000000000001
+    },
+    "includeChangeFrequency" : true,
+    "changeFrequencyMode" : "SERVER_RESPONSE",
+    "crawlDepthToChangeFrequency" : {
+      "0" : "DAILY",
+      "1" : "DAILY",
+      "2" : "DAILY",
+      "3" : "DAILY",
+      "4" : "DAILY",
+      "5" : "DAILY"
+    },
+    "includeNoindexPages" : false,
+    "includeCanonicalised" : false,
+    "includePaginated" : false,
+    "includeHTML" : false,
+    "includePdfs" : false,
+    "includeImages" : true,
+    "includeHreflang" : false,
+    "includeNoindexImages" : false,
+    "includeOnlyRelevantImages" : true,
+    "relevantImagesInlinks" : 10,
+    "imageCDNRegexes" : [ ],
+    "includeNoResponse" : false,
+    "includeBlockedByRobots" : false,
+    "include2xx" : true,
+    "include3xx" : false,
+    "include4xx" : false,
+    "include5xx" : false,
+    "createBySegment" : false
+  },
+  "crawlAnalysisConfig" : {
+    "autoAnalyse" : false,
+    "disabledAnalysisTasks" : [ ]
+  },
+  "issueOverridesConfig" : {
+    "overrides" : { }
+  },
+  "embeddingsConfig" : {
+    "enabled" : false,
+    "cosineSimilarityEnabled" : false,
+    "cosineSimilarityThreshold" : 0.95,
+    "cosineSimilarityIndexableOnly" : true,
+    "cosineSimilarityIgnorePaginated" : true,
+    "lowRelevanceEnabled" : false,
+    "lowRelevanceThreshold" : 0.4,
+    "lowRelevanceIndexableOnly" : true,
+    "lowRelevanceIgnorePaginated" : false,
+    "embeddingFilterInfoList" : [ ]
+  },
+  "spiderStructuredDataConfig" : {
+    "extractJsonLd" : true,
+    "extractMicrodata" : true,
+    "extractRdfa" : true,
+    "caseSensitiveValidation" : false,
+    "googleValidation" : true,
+    "schemaDotOrgValidation" : true
+  },
+  "pageSpeedConfig" : {
+    "enabled" : false,
+    "metrics" : [ "PERFORMANCE_SCORE", "FIRST_CONTENTFUL_PAINT", "SPEED_INDEX", "LARGEST_CONTENTFUL_PAINT", "TIME_TO_INTERACTIVE", "TOTAL_BLOCKING_TIME", "CUMULATIVE_LAYOUT_SHIFT", "TOTAL_OPPORTUNITY_SAVINGS_BYTES", "TOTAL_OPPORTUNITY_SAVINGS_MS", "TOTAL_REQUESTS", "TOTAL_PAGE_SIZE", "HTML_SIZE", "HTML_COUNT", "IMAGE_SIZE", "IMAGE_COUNT", "CSS_SIZE", "CSS_COUNT", "JAVASCRIPT_SIZE", "JAVASCRIPT_COUNT", "FONT_SIZE", "FONT_COUNT", "MEDIA_SIZE", "MEDIA_COUNT", "OTHER_SIZE", "OTHER_COUNT", "THIRD_PARTY_SIZE", "THIRD_PARTY_COUNT", "LOADING_EXPERIENCE_SCORE", "LOADING_EXPERIENCE_LARGEST_CONTENTFUL_PAINT_TIME", "LOADING_EXPERIENCE_INTERACTION_TO_NEXT_PAINT_MS", "LOADING_EXPERIENCE_CUMULATIVE_LAYOUT_SHIFT", "LOADING_EXPERIENCE_FIRST_CONTENTFUL_PAINT_TIME", "MINIFY_CSS_MS", "MINIFY_CSS_SIZE", "MINIFY_JAVASCRIPT_MS", "MINIFY_JAVASCRIPT_SIZE", "REMOVE_UNUSED_CSS_MS", "REMOVE_UNUSED_CSS_SIZE", "REMOVE_UNUSED_JAVASCRIPT_MS", "REMOVE_UNUSED_JAVASCRIPT_SIZE", "JS_EXECUTION_TIME", "JS_EXECUTION_TIME_CATEGORY", "MAIN_THREAD_WORK_MS", "MAIN_THREAD_WORK_CATEGORY", "NETWORK_PAYLOAD_SIZE", "USER_TIMINGS", "TARGET_SIZE", "CONTENT_WIDTH", "FONT_DISPLAY_SIZE", "OPTIMIZE_VIEWPORT_FOR_MOBILE", "NO_OF_REDIRECTS", "SERVER_RESPONDS_QUICKLY", "APPLIES_TEXT_COMPRESSION", "LCP_REQUEST_DISCOVERY", "LCP_BREAKDOWN", "RENDER_BLOCKING_REQUESTS_SAVINGS", "PRECONNECT_CANDIDATES_SAVINGS", "MAXIMUM_CRITICAL_PATH_LATENCY", "USE_EFFICIENT_CACHE_LIFETIMES_SAVINGS", "LAYOUT_SHIFT_CULPRITS", "TOTAL_DOM_ELEMENTS", "IMPROVE_IMAGE_DELIVERY_SAVINGS", "FORCED_REFLOW", "LEGACY_JAVASCRIPT_SAVINGS", "DUPLICATED_JAVASCRIPT", "FONT_DISPLAY_SAVINGS", "THIRD_PARTIES" ],
+    "strategy" : "MOBILE"
+  },
+  "spiderMode" : "SPIDER",
+  "languageToolConfig" : {
+    "spellCheckEnabled" : false,
+    "grammarCheckEnabled" : false,
+    "ignoreWords" : {
+      "ignoreWords" : { }
+    },
+    "disabledGrammarRules" : {
+      "en-GB" : [ "OXFORD_SPELLING_GRAM", "OXFORD_SPELLING_Z_NOT_S" ]
+    },
+    "languageModeData" : {
+      "languageMode" : "AUTO",
+      "languageCode" : "de-DE"
+    },
+    "needsRerun" : false
+  },
+  "duplicateConfig" : {
+    "nearDuplicateChecking" : false,
+    "nearDuplicateThreshold" : 90,
+    "onlyIndexableForDuplicates" : true
+  },
+  "contentConfig" : {
+    "checkAltText" : false,
+    "htmlElementsLists" : {
+      "htmlElementMode" : "EXCLUDE",
+      "htmlTags" : {
+        "items" : [ "nav", "footer" ]
+      },
+      "htmlClasses" : {
+        "items" : [ ]
+      },
+      "htmlIds" : {
+        "items" : [ ]
+      }
+    },
+    "soft404Phrases" : [ "404 Not Found", "404 error", "410 Not Found", "can't find the page", "can't seem to find that page", "couldn't find that page", "couldn't find the page", "couldn't find what you're looking for", "error 404", "error occurred", "no products found", "no results found", "no results found", "no search results", "page can't be found", "page cannot be displayed", "page couldn't be found", "page doesn't exist", "page no longer exists", "page not found", "page which no longer exists", "page you are looking for cannot be found", "page you are looking for does not exist", "page you are looking for doesn't exist", "page you requested can't be found", "page you requested couldn't be found", "page you requested does not exist", "page you requested was not found", "page you were looking for is not here", "page you're looking for cannot be found", "page you're looking for does not exist", "page you're looking for doesn't exist", "requested URL was not found", "resource not found", "search returned no results", "unable to locate the requested page" ],
+    "markdown" : {
+      "includeHiddenElements" : false
+    },
+    "includeHiddenContent" : true
+  },
+  "customLinkPositionsConfig" : {
+    "enabled" : true,
+    "definitions" : [ {
+      "name" : "Kopf",
+      "searchTerm" : "/head/"
+    }, {
+      "name" : "Navigation",
+      "searchTerm" : "nav"
+    }, {
+      "name" : "Header",
+      "searchTerm" : "header"
+    }, {
+      "name" : "Aside",
+      "searchTerm" : "aside"
+    }, {
+      "name" : "Fußzeile",
+      "searchTerm" : "footer"
+    }, {
+      "name" : "Inhalt",
+      "searchTerm" : "/"
+    } ],
+    "testPath" : "/body/header/div/"
+  },
+  "customSearchConfig" : {
+    "searches" : [ ]
+  },
+  "crawlDiffConfig" : {
+    "parityStrategies" : [ ],
+    "ignoreNonIndexableUrls" : false,
+    "urlRewritingConfig" : {
+      "convertToHttps" : false,
+      "wwwMode" : "AS_LINKED",
+      "trailingSlashMode" : "AS_LINKED",
+      "convertToLowercase" : false,
+      "regexRules" : [ ],
+      "removeParameters" : [ ],
+      "removeAllParameters" : false,
+      "percentEncodingMode" : "UPPER"
+    },
+    "contentChangeConfig" : {
+      "similarityThreshold" : 90,
+      "htmlElementListsConfig" : {
+        "htmlElementMode" : "EXCLUDE",
+        "htmlTags" : {
+          "items" : [ "nav", "footer" ]
+        },
+        "htmlClasses" : {
+          "items" : [ ]
+        },
+        "htmlIds" : {
+          "items" : [ ]
+        }
+      }
+    }
+  },
+  "gSCUrlInspectionConfig" : {
+    "configSelected" : false,
+    "ignoreNonIndexable" : false,
+    "enabledStamp" : false,
+    "useMultipleProperties" : false
+  },
+  "urlPathLimitsConfig" : {
+    "definitions" : [ ]
+  },
+  "linksFilterConfig" : {
+    "nonDescriptiveAnchorText" : [ "click here", "click this", "find out more", "go", "here", "learn more", "more", "over here", "read here", "read more", "right here", "start", "this" ]
+  },
+  "segmentsConfig" : {
+    "needsResegment" : false,
+    "segments" : [
+      {
+        "idx" : 3,
+        "name" : "Startseite",
+        "query" : "[custom_extractor_0] Contains 'is-act-home'",
+        "rgbColour" : 16711680
+      },
+      {
+        "idx" : 4,
+        "name" : "Produkt",
+        "query" : "[custom_extractor_0] Contains 'is-ctl-product'",
+        "rgbColour" : 255
+      },
+      {
+        "idx" : 5,
+        "name" : "Blog-Beitrag",
+        "query" : "[custom_extractor_0] Contains 'is-ctl-blog'",
+        "rgbColour" : 65280
+      },
+      {
+        "idx" : 6,
+        "name" : "Glossar",
+        "query" : "[custom_extractor_0] Contains 'is-ctl-navigation' And [Address] Contains '/k/glossar/'",
+        "rgbColour" : 16776960
+      },
+      {
+        "idx" : 7,
+        "name" : "Blog-Startseite",
+        "query" : "[custom_extractor_0] Contains 'is-ctl-navigation' And [Address] Matches Regex '/stahlmagazin/?$'",
+        "rgbColour" : 65535
+      },
+      {
+        "idx" : 8,
+        "name" : "Kategorie",
+        "query" : "[custom_extractor_0] Contains 'is-act-index' And [custom_extractor_0] Contains 'is-ctl-navigation' And [Address] Not Contains '/k/glossar/' And [Address] Not Matches Regex '/stahlmagazin/?$'",
+        "rgbColour" : 16711935
+      }
+    ]
+  },
+  "customJavaScriptConfig" : {
+    "jsSnippets" : [ ]
+  },
+  "openAiConfig" : {
+    "enabled" : false,
+    "prompts" : [ ]
+  },
+  "ollamaConfig" : {
+    "enabled" : false,
+    "prompts" : [ ]
+  },
+  "geminiConfig" : {
+    "enabled" : false,
+    "prompts" : [ ]
+  },
+  "anthropicConfig" : {
+    "enabled" : false,
+    "prompts" : [ ]
+  }
+}

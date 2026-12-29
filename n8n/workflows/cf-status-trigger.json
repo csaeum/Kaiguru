@@ -1,0 +1,1567 @@
+{
+  "updatedAt": "2026-06-28T19:34:17.603Z",
+  "createdAt": "2026-06-28T19:32:04.878Z",
+  "id": "V9OZrLb5ZWEpt3rT",
+  "name": "CF-Review Status-Trigger → Agent",
+  "description": null,
+  "active": true,
+  "isArchived": false,
+  "nodes": [
+    {
+      "id": "webhook-node",
+      "name": "Status-Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "authentication": "headerAuth",
+        "httpMethod": "POST",
+        "path": "cf-status-trigger",
+        "responseMode": "onReceived"
+      },
+      "webhookId": "02241045-bff7-4b78-940f-4e00a385e3d6",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "PLACEHOLDER_SET_IN_N8N_UI",
+          "name": "Internal Agent Token"
+        }
+      }
+    },
+    {
+      "id": "switch-node",
+      "name": "Status Switch",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        480,
+        300
+      ],
+      "parameters": {
+        "mode": "rules",
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "50987468-c647-42ad-8348-d3af12ccb0f5",
+                    "leftValue": "={{ $json.body.status }}",
+                    "rightValue": "briefing",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "briefing"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "831da353-92cb-4976-b0cc-04afbe2a993a",
+                    "leftValue": "={{ $json.body.status }}",
+                    "rightValue": "researching",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "researching"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "61ab38d0-38c9-4071-924a-36b4d8473bc6",
+                    "leftValue": "={{ $json.body.status }}",
+                    "rightValue": "creating",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "creating"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "1eeb7671-f5d0-4124-8779-ff8b2b374b8a",
+                    "leftValue": "={{ $json.body.status }}",
+                    "rightValue": "qa",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "qa"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "f07b8c76-8fc1-45d3-95f7-5d9d168093e6",
+                    "leftValue": "={{ $json.body.status }}",
+                    "rightValue": "approved",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "approved"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "9c2a4f1e-7b6d-4e3a-8f5c-2d1e6a9b3c47",
+                    "leftValue": "={{ $json.body.status }}",
+                    "rightValue": "switching_erlebniswelt",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "switching_erlebniswelt"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "agent1-node",
+      "name": "Agent 1 – Datenbriefing",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        740,
+        100
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://v2-agent1:8001/run",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 300000,
+      "onError": "continueErrorOutput",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "PLACEHOLDER_SET_IN_N8N_UI",
+          "name": "Internal Agent Token"
+        }
+      }
+    },
+    {
+      "id": "agent2-node",
+      "name": "Agent 2 – SEO-Recherche",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        740,
+        220
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://v2-agent2:8002/run",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 300000,
+      "onError": "continueErrorOutput",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "PLACEHOLDER_SET_IN_N8N_UI",
+          "name": "Internal Agent Token"
+        }
+      }
+    },
+    {
+      "id": "agent3-node",
+      "name": "Agent 3 – Content-Creator",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        740,
+        340
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://v2-agent3:8003/run",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 300000,
+      "onError": "continueErrorOutput",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "PLACEHOLDER_SET_IN_N8N_UI",
+          "name": "Internal Agent Token"
+        }
+      }
+    },
+    {
+      "id": "agent4-node",
+      "name": "Agent 4 – QA",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        740,
+        460
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://v2-agent4:8004/run",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 300000,
+      "onError": "continueErrorOutput",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "PLACEHOLDER_SET_IN_N8N_UI",
+          "name": "Internal Agent Token"
+        }
+      }
+    },
+    {
+      "id": "agent5-node",
+      "name": "Agent 5 – Shopware-Schreiber",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        740,
+        580
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://v2-agent5:8005/run",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 300000,
+      "onError": "continueErrorOutput",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "PLACEHOLDER_SET_IN_N8N_UI",
+          "name": "Internal Agent Token"
+        }
+      }
+    },
+    {
+      "id": "agent5-discover-node",
+      "name": "Agent 5 – Discover (auto)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        900,
+        160
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://v2-agent5:8005/discover",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 300000,
+      "onError": "continueErrorOutput",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "PLACEHOLDER_SET_IN_N8N_UI",
+          "name": "Internal Agent Token"
+        }
+      }
+    },
+    {
+      "id": "agent5-switch-node",
+      "name": "Agent 5 – Erlebniswelt-Wechsel",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        740,
+        700
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://v2-agent5:8005/switch-erlebniswelt",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 300000,
+      "onError": "continueErrorOutput",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "PLACEHOLDER_SET_IN_N8N_UI",
+          "name": "Internal Agent Token"
+        }
+      }
+    },
+    {
+      "id": "error-prepare-node",
+      "name": "Fehlerdaten prüfen",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1000,
+        700
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Prueft, was der Fehlerpfad in SQL schreibt, und benennt das Schema (Issue #322).\nconst hook = $('Status-Webhook').first().json.body || {};\nconst err = $input.item.json.error;\n\nconst tenant = typeof hook.tenant === 'string' ? hook.tenant : '';\nconst rawTask = hook.task_id;\nconst taskId = typeof rawTask === 'number'\n  ? rawTask\n  : (typeof rawTask === 'string' && /^[0-9]{1,15}$/.test(rawTask) ? Number(rawTask) : NaN);\n\n// Same rule as TenantProvisioner::isValidSlug(): the schema name is only ever <slug>_cf.\nconst tenantOk = /^[a-z_][a-z0-9_]{0,40}$/.test(tenant)\n  && !tenant.startsWith('pg_')\n  && !tenant.startsWith('tenant_template');\nconst taskOk = Number.isSafeInteger(taskId) && taskId > 0;\n\nconst text = (value, max) => String(value ?? '').replace(/[^\\x20-\\x7E]/g, '?').slice(0, max);\nconst raw = err?.message || err?.description || (typeof err === 'string' ? err : '')\n  || 'HTTP-Request an Agent fehlgeschlagen (3 Versuche, siehe n8n-Execution-Log)';\nconst status = text(hook.status, 40);\n\nreturn {\n  json: {\n    valid: tenantOk && taskOk,\n    schema: tenantOk ? `${tenant}_cf` : '',\n    task_id: taskOk ? taskId : null,\n    agent: `n8n:${status}`,\n    message: String(raw).slice(0, 2000),\n    tenant_text: text(hook.tenant, 60),\n    task_text: text(hook.task_id, 20),\n    status_text: status,\n  },\n};"
+      }
+    },
+    {
+      "id": "error-valid-if-node",
+      "name": "Daten gültig?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1220,
+        700
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "error-valid-if-node-cond",
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "error-log-node",
+      "name": "Fehler protokollieren",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        1440,
+        600
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "=INSERT INTO {{ $json.schema }}.agent_errors (task_id, agent, error_message) VALUES ($1, $2, $3)",
+        "options": {
+          "queryReplacement": "={{ [$json.task_id, $json.agent, $json.message] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "67Fqo2ZTAZS0O9rf",
+          "name": "Postgres n8n_app"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true
+    },
+    {
+      "id": "error-recipient-node",
+      "name": "Empfänger lesen",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        1660,
+        700
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT value AS mail_to FROM shared.platform_settings WHERE key = 'error_mail_to'"
+      },
+      "credentials": {
+        "postgres": {
+          "id": "67Fqo2ZTAZS0O9rf",
+          "name": "Postgres n8n_app"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true
+    },
+    {
+      "id": "error-recipient-set-if-node",
+      "name": "Empfänger gesetzt?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1880,
+        700
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "error-recipient-set-if-node-cond",
+              "leftValue": "={{ String($json.mail_to ?? '').trim() }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "error-notify-node",
+      "name": "Fehler-Benachrichtigung",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        2100,
+        700
+      ],
+      "parameters": {
+        "fromEmail": "kaiguru@example.com",
+        "toEmail": "={{ String($json.mail_to).trim() }}",
+        "subject": "=Kaiguru: Agent-Aufruf endgueltig fehlgeschlagen ({{ $('Fehlerdaten prüfen').first().json.tenant_text }}, Task {{ $('Fehlerdaten prüfen').first().json.task_text }})",
+        "text": "=Mandant: {{ $('Fehlerdaten prüfen').first().json.tenant_text }}\nTask-ID: {{ $('Fehlerdaten prüfen').first().json.task_text }}\nAusgeloester Status: {{ $('Fehlerdaten prüfen').first().json.status_text }}\nFehler: {{ $('Fehlerdaten prüfen').first().json.message }}\nIn agent_errors protokolliert: {{ $('Fehler protokollieren').isExecuted ? ($('Fehler protokollieren').first().json.error ? 'nein, Eintrag fehlgeschlagen (' + ($('Fehler protokollieren').first().json.error?.message ?? $('Fehler protokollieren').first().json.error) + ')' : 'ja') : 'nein, Mandant oder Task-ID ungueltig' }}\n\nDer Agent-Aufruf ist nach 3 Versuchen fehlgeschlagen (n8n wartet dazwischen hoechstens 5 Sekunden).\nBitte Container-Status pruefen und den Task in cf-review manuell erneut anstossen."
+      },
+      "credentials": {
+        "smtp": {
+          "id": "2EL9izrB96ZOx0mX",
+          "name": "SMTP SEO-ContentFactory"
+        }
+      },
+      "webhookId": "9ffe5a72-ad32-4f5b-a565-91c8b752c5b8"
+    }
+  ],
+  "connections": {
+    "Status-Webhook": {
+      "main": [
+        [
+          {
+            "node": "Status Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Status Switch": {
+      "main": [
+        [
+          {
+            "node": "Agent 1 – Datenbriefing",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Agent 2 – SEO-Recherche",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Agent 5 – Discover (auto)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Agent 3 – Content-Creator",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Agent 4 – QA",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Agent 5 – Shopware-Schreiber",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Agent 5 – Erlebniswelt-Wechsel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agent 1 – Datenbriefing": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Fehlerdaten prüfen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agent 2 – SEO-Recherche": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Fehlerdaten prüfen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agent 3 – Content-Creator": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Fehlerdaten prüfen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agent 4 – QA": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Fehlerdaten prüfen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agent 5 – Shopware-Schreiber": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Fehlerdaten prüfen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agent 5 – Discover (auto)": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Fehlerdaten prüfen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agent 5 – Erlebniswelt-Wechsel": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Fehlerdaten prüfen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fehler protokollieren": {
+      "main": [
+        [
+          {
+            "node": "Empfänger lesen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fehlerdaten prüfen": {
+      "main": [
+        [
+          {
+            "node": "Daten gültig?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Daten gültig?": {
+      "main": [
+        [
+          {
+            "node": "Fehler protokollieren",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Empfänger lesen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Empfänger lesen": {
+      "main": [
+        [
+          {
+            "node": "Empfänger gesetzt?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Empfänger gesetzt?": {
+      "main": [
+        [
+          {
+            "node": "Fehler-Benachrichtigung",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "meta": null,
+  "nodeGroups": [],
+  "pinData": null,
+  "versionId": "f775c638-891a-4dae-b96f-bc4205e48100",
+  "activeVersionId": "f775c638-891a-4dae-b96f-bc4205e48100",
+  "versionCounter": 2,
+  "triggerCount": 1,
+  "sourceWorkflowId": null,
+  "shared": [
+    {
+      "updatedAt": "2026-06-28T19:32:04.878Z",
+      "createdAt": "2026-06-28T19:32:04.878Z",
+      "role": "workflow:owner",
+      "workflowId": "V9OZrLb5ZWEpt3rT",
+      "projectId": "ddJmbbvfcDAwIliD",
+      "project": {
+        "updatedAt": "2026-06-28T09:43:41.526Z",
+        "createdAt": "2026-06-28T09:37:58.588Z",
+        "id": "ddJmbbvfcDAwIliD",
+        "name": "Christian Säum <christian@familie-saeum.de>",
+        "type": "personal",
+        "icon": null,
+        "description": null,
+        "customTelemetryTags": [],
+        "creatorId": "ec96f8e5-5e87-4189-b66d-1d1b3dd2fdec"
+      }
+    }
+  ],
+  "tags": [],
+  "activeVersion": {
+    "updatedAt": "2026-06-28T19:34:17.604Z",
+    "createdAt": "2026-06-28T19:34:17.604Z",
+    "versionId": "f775c638-891a-4dae-b96f-bc4205e48100",
+    "workflowId": "V9OZrLb5ZWEpt3rT",
+    "nodes": [
+      {
+        "id": "webhook-node",
+        "name": "Status-Webhook",
+        "type": "n8n-nodes-base.webhook",
+        "typeVersion": 2,
+        "position": [
+          240,
+          300
+        ],
+        "parameters": {
+          "authentication": "headerAuth",
+          "httpMethod": "POST",
+          "path": "cf-status-trigger",
+          "responseMode": "onReceived"
+        },
+        "webhookId": "02241045-bff7-4b78-940f-4e00a385e3d6",
+        "credentials": {
+          "httpHeaderAuth": {
+            "id": "PLACEHOLDER_SET_IN_N8N_UI",
+            "name": "Internal Agent Token"
+          }
+        }
+      },
+      {
+        "id": "switch-node",
+        "name": "Status Switch",
+        "type": "n8n-nodes-base.switch",
+        "typeVersion": 3.2,
+        "position": [
+          480,
+          300
+        ],
+        "parameters": {
+          "mode": "rules",
+          "rules": {
+            "values": [
+              {
+                "conditions": {
+                  "options": {
+                    "caseSensitive": true,
+                    "leftValue": "",
+                    "typeValidation": "strict",
+                    "version": 2
+                  },
+                  "conditions": [
+                    {
+                      "id": "50987468-c647-42ad-8348-d3af12ccb0f5",
+                      "leftValue": "={{ $json.body.status }}",
+                      "rightValue": "briefing",
+                      "operator": {
+                        "type": "string",
+                        "operation": "equals"
+                      }
+                    }
+                  ],
+                  "combinator": "and"
+                },
+                "renameOutput": true,
+                "outputKey": "briefing"
+              },
+              {
+                "conditions": {
+                  "options": {
+                    "caseSensitive": true,
+                    "leftValue": "",
+                    "typeValidation": "strict",
+                    "version": 2
+                  },
+                  "conditions": [
+                    {
+                      "id": "831da353-92cb-4976-b0cc-04afbe2a993a",
+                      "leftValue": "={{ $json.body.status }}",
+                      "rightValue": "researching",
+                      "operator": {
+                        "type": "string",
+                        "operation": "equals"
+                      }
+                    }
+                  ],
+                  "combinator": "and"
+                },
+                "renameOutput": true,
+                "outputKey": "researching"
+              },
+              {
+                "conditions": {
+                  "options": {
+                    "caseSensitive": true,
+                    "leftValue": "",
+                    "typeValidation": "strict",
+                    "version": 2
+                  },
+                  "conditions": [
+                    {
+                      "id": "61ab38d0-38c9-4071-924a-36b4d8473bc6",
+                      "leftValue": "={{ $json.body.status }}",
+                      "rightValue": "creating",
+                      "operator": {
+                        "type": "string",
+                        "operation": "equals"
+                      }
+                    }
+                  ],
+                  "combinator": "and"
+                },
+                "renameOutput": true,
+                "outputKey": "creating"
+              },
+              {
+                "conditions": {
+                  "options": {
+                    "caseSensitive": true,
+                    "leftValue": "",
+                    "typeValidation": "strict",
+                    "version": 2
+                  },
+                  "conditions": [
+                    {
+                      "id": "1eeb7671-f5d0-4124-8779-ff8b2b374b8a",
+                      "leftValue": "={{ $json.body.status }}",
+                      "rightValue": "qa",
+                      "operator": {
+                        "type": "string",
+                        "operation": "equals"
+                      }
+                    }
+                  ],
+                  "combinator": "and"
+                },
+                "renameOutput": true,
+                "outputKey": "qa"
+              },
+              {
+                "conditions": {
+                  "options": {
+                    "caseSensitive": true,
+                    "leftValue": "",
+                    "typeValidation": "strict",
+                    "version": 2
+                  },
+                  "conditions": [
+                    {
+                      "id": "f07b8c76-8fc1-45d3-95f7-5d9d168093e6",
+                      "leftValue": "={{ $json.body.status }}",
+                      "rightValue": "approved",
+                      "operator": {
+                        "type": "string",
+                        "operation": "equals"
+                      }
+                    }
+                  ],
+                  "combinator": "and"
+                },
+                "renameOutput": true,
+                "outputKey": "approved"
+              },
+              {
+                "conditions": {
+                  "options": {
+                    "caseSensitive": true,
+                    "leftValue": "",
+                    "typeValidation": "strict",
+                    "version": 2
+                  },
+                  "conditions": [
+                    {
+                      "id": "9c2a4f1e-7b6d-4e3a-8f5c-2d1e6a9b3c47",
+                      "leftValue": "={{ $json.body.status }}",
+                      "rightValue": "switching_erlebniswelt",
+                      "operator": {
+                        "type": "string",
+                        "operation": "equals"
+                      }
+                    }
+                  ],
+                  "combinator": "and"
+                },
+                "renameOutput": true,
+                "outputKey": "switching_erlebniswelt"
+              }
+            ]
+          },
+          "options": {}
+        }
+      },
+      {
+        "id": "agent1-node",
+        "name": "Agent 1 – Datenbriefing",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2,
+        "position": [
+          740,
+          100
+        ],
+        "parameters": {
+          "method": "POST",
+          "url": "http://v2-agent1:8001/run",
+          "sendBody": true,
+          "specifyBody": "json",
+          "jsonBody": "={{ JSON.stringify($json.body) }}",
+          "authentication": "genericCredentialType",
+          "genericAuthType": "httpHeaderAuth"
+        },
+        "retryOnFail": true,
+        "maxTries": 3,
+        "waitBetweenTries": 300000,
+        "onError": "continueErrorOutput",
+        "credentials": {
+          "httpHeaderAuth": {
+            "id": "PLACEHOLDER_SET_IN_N8N_UI",
+            "name": "Internal Agent Token"
+          }
+        }
+      },
+      {
+        "id": "agent2-node",
+        "name": "Agent 2 – SEO-Recherche",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2,
+        "position": [
+          740,
+          220
+        ],
+        "parameters": {
+          "method": "POST",
+          "url": "http://v2-agent2:8002/run",
+          "sendBody": true,
+          "specifyBody": "json",
+          "jsonBody": "={{ JSON.stringify($json.body) }}",
+          "authentication": "genericCredentialType",
+          "genericAuthType": "httpHeaderAuth"
+        },
+        "retryOnFail": true,
+        "maxTries": 3,
+        "waitBetweenTries": 300000,
+        "onError": "continueErrorOutput",
+        "credentials": {
+          "httpHeaderAuth": {
+            "id": "PLACEHOLDER_SET_IN_N8N_UI",
+            "name": "Internal Agent Token"
+          }
+        }
+      },
+      {
+        "id": "agent3-node",
+        "name": "Agent 3 – Content-Creator",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2,
+        "position": [
+          740,
+          340
+        ],
+        "parameters": {
+          "method": "POST",
+          "url": "http://v2-agent3:8003/run",
+          "sendBody": true,
+          "specifyBody": "json",
+          "jsonBody": "={{ JSON.stringify($json.body) }}",
+          "authentication": "genericCredentialType",
+          "genericAuthType": "httpHeaderAuth"
+        },
+        "retryOnFail": true,
+        "maxTries": 3,
+        "waitBetweenTries": 300000,
+        "onError": "continueErrorOutput",
+        "credentials": {
+          "httpHeaderAuth": {
+            "id": "PLACEHOLDER_SET_IN_N8N_UI",
+            "name": "Internal Agent Token"
+          }
+        }
+      },
+      {
+        "id": "agent4-node",
+        "name": "Agent 4 – QA",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2,
+        "position": [
+          740,
+          460
+        ],
+        "parameters": {
+          "method": "POST",
+          "url": "http://v2-agent4:8004/run",
+          "sendBody": true,
+          "specifyBody": "json",
+          "jsonBody": "={{ JSON.stringify($json.body) }}",
+          "authentication": "genericCredentialType",
+          "genericAuthType": "httpHeaderAuth"
+        },
+        "retryOnFail": true,
+        "maxTries": 3,
+        "waitBetweenTries": 300000,
+        "onError": "continueErrorOutput",
+        "credentials": {
+          "httpHeaderAuth": {
+            "id": "PLACEHOLDER_SET_IN_N8N_UI",
+            "name": "Internal Agent Token"
+          }
+        }
+      },
+      {
+        "id": "agent5-node",
+        "name": "Agent 5 – Shopware-Schreiber",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2,
+        "position": [
+          740,
+          580
+        ],
+        "parameters": {
+          "method": "POST",
+          "url": "http://v2-agent5:8005/run",
+          "sendBody": true,
+          "specifyBody": "json",
+          "jsonBody": "={{ JSON.stringify($json.body) }}",
+          "authentication": "genericCredentialType",
+          "genericAuthType": "httpHeaderAuth"
+        },
+        "retryOnFail": true,
+        "maxTries": 3,
+        "waitBetweenTries": 300000,
+        "onError": "continueErrorOutput",
+        "credentials": {
+          "httpHeaderAuth": {
+            "id": "PLACEHOLDER_SET_IN_N8N_UI",
+            "name": "Internal Agent Token"
+          }
+        }
+      },
+      {
+        "id": "agent5-discover-node",
+        "name": "Agent 5 – Discover (auto)",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2,
+        "position": [
+          900,
+          160
+        ],
+        "parameters": {
+          "method": "POST",
+          "url": "http://v2-agent5:8005/discover",
+          "sendBody": true,
+          "specifyBody": "json",
+          "jsonBody": "={{ JSON.stringify($json.body) }}",
+          "authentication": "genericCredentialType",
+          "genericAuthType": "httpHeaderAuth"
+        },
+        "retryOnFail": true,
+        "maxTries": 3,
+        "waitBetweenTries": 300000,
+        "onError": "continueErrorOutput",
+        "credentials": {
+          "httpHeaderAuth": {
+            "id": "PLACEHOLDER_SET_IN_N8N_UI",
+            "name": "Internal Agent Token"
+          }
+        }
+      },
+      {
+        "id": "agent5-switch-node",
+        "name": "Agent 5 – Erlebniswelt-Wechsel",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2,
+        "position": [
+          740,
+          700
+        ],
+        "parameters": {
+          "method": "POST",
+          "url": "http://v2-agent5:8005/switch-erlebniswelt",
+          "sendBody": true,
+          "specifyBody": "json",
+          "jsonBody": "={{ JSON.stringify($json.body) }}",
+          "authentication": "genericCredentialType",
+          "genericAuthType": "httpHeaderAuth"
+        },
+        "retryOnFail": true,
+        "maxTries": 3,
+        "waitBetweenTries": 300000,
+        "onError": "continueErrorOutput",
+        "credentials": {
+          "httpHeaderAuth": {
+            "id": "PLACEHOLDER_SET_IN_N8N_UI",
+            "name": "Internal Agent Token"
+          }
+        }
+      },
+      {
+        "id": "error-prepare-node",
+        "name": "Fehlerdaten prüfen",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          1000,
+          700
+        ],
+        "parameters": {
+          "mode": "runOnceForEachItem",
+          "jsCode": "// Prueft, was der Fehlerpfad in SQL schreibt, und benennt das Schema (Issue #322).\nconst hook = $('Status-Webhook').first().json.body || {};\nconst err = $input.item.json.error;\n\nconst tenant = typeof hook.tenant === 'string' ? hook.tenant : '';\nconst rawTask = hook.task_id;\nconst taskId = typeof rawTask === 'number'\n  ? rawTask\n  : (typeof rawTask === 'string' && /^[0-9]{1,15}$/.test(rawTask) ? Number(rawTask) : NaN);\n\n// Same rule as TenantProvisioner::isValidSlug(): the schema name is only ever <slug>_cf.\nconst tenantOk = /^[a-z_][a-z0-9_]{0,40}$/.test(tenant)\n  && !tenant.startsWith('pg_')\n  && !tenant.startsWith('tenant_template');\nconst taskOk = Number.isSafeInteger(taskId) && taskId > 0;\n\nconst text = (value, max) => String(value ?? '').replace(/[^\\x20-\\x7E]/g, '?').slice(0, max);\nconst raw = err?.message || err?.description || (typeof err === 'string' ? err : '')\n  || 'HTTP-Request an Agent fehlgeschlagen (3 Versuche, siehe n8n-Execution-Log)';\nconst status = text(hook.status, 40);\n\nreturn {\n  json: {\n    valid: tenantOk && taskOk,\n    schema: tenantOk ? `${tenant}_cf` : '',\n    task_id: taskOk ? taskId : null,\n    agent: `n8n:${status}`,\n    message: String(raw).slice(0, 2000),\n    tenant_text: text(hook.tenant, 60),\n    task_text: text(hook.task_id, 20),\n    status_text: status,\n  },\n};"
+        }
+      },
+      {
+        "id": "error-valid-if-node",
+        "name": "Daten gültig?",
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.2,
+        "position": [
+          1220,
+          700
+        ],
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "loose",
+              "version": 2
+            },
+            "conditions": [
+              {
+                "id": "error-valid-if-node-cond",
+                "leftValue": "={{ $json.valid }}",
+                "rightValue": "",
+                "operator": {
+                  "type": "boolean",
+                  "operation": "true",
+                  "singleValue": true
+                }
+              }
+            ],
+            "combinator": "and"
+          },
+          "options": {}
+        }
+      },
+      {
+        "id": "error-log-node",
+        "name": "Fehler protokollieren",
+        "type": "n8n-nodes-base.postgres",
+        "typeVersion": 2.5,
+        "position": [
+          1440,
+          600
+        ],
+        "parameters": {
+          "operation": "executeQuery",
+          "query": "=INSERT INTO {{ $json.schema }}.agent_errors (task_id, agent, error_message) VALUES ($1, $2, $3)",
+          "options": {
+            "queryReplacement": "={{ [$json.task_id, $json.agent, $json.message] }}"
+          }
+        },
+        "credentials": {
+          "postgres": {
+            "id": "67Fqo2ZTAZS0O9rf",
+            "name": "Postgres n8n_app"
+          }
+        },
+        "onError": "continueRegularOutput",
+        "alwaysOutputData": true
+      },
+      {
+        "id": "error-recipient-node",
+        "name": "Empfänger lesen",
+        "type": "n8n-nodes-base.postgres",
+        "typeVersion": 2.5,
+        "position": [
+          1660,
+          700
+        ],
+        "parameters": {
+          "operation": "executeQuery",
+          "query": "SELECT value AS mail_to FROM shared.platform_settings WHERE key = 'error_mail_to'"
+        },
+        "credentials": {
+          "postgres": {
+            "id": "67Fqo2ZTAZS0O9rf",
+            "name": "Postgres n8n_app"
+          }
+        },
+        "onError": "continueRegularOutput",
+        "alwaysOutputData": true
+      },
+      {
+        "id": "error-recipient-set-if-node",
+        "name": "Empfänger gesetzt?",
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.2,
+        "position": [
+          1880,
+          700
+        ],
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "loose",
+              "version": 2
+            },
+            "conditions": [
+              {
+                "id": "error-recipient-set-if-node-cond",
+                "leftValue": "={{ String($json.mail_to ?? '').trim() }}",
+                "rightValue": "",
+                "operator": {
+                  "type": "string",
+                  "operation": "notEmpty",
+                  "singleValue": true
+                }
+              }
+            ],
+            "combinator": "and"
+          },
+          "options": {}
+        }
+      },
+      {
+        "id": "error-notify-node",
+        "name": "Fehler-Benachrichtigung",
+        "type": "n8n-nodes-base.emailSend",
+        "typeVersion": 2.1,
+        "position": [
+          2100,
+          700
+        ],
+        "parameters": {
+          "fromEmail": "kaiguru@example.com",
+          "toEmail": "={{ String($json.mail_to).trim() }}",
+          "subject": "=Kaiguru: Agent-Aufruf endgueltig fehlgeschlagen ({{ $('Fehlerdaten prüfen').first().json.tenant_text }}, Task {{ $('Fehlerdaten prüfen').first().json.task_text }})",
+          "text": "=Mandant: {{ $('Fehlerdaten prüfen').first().json.tenant_text }}\nTask-ID: {{ $('Fehlerdaten prüfen').first().json.task_text }}\nAusgeloester Status: {{ $('Fehlerdaten prüfen').first().json.status_text }}\nFehler: {{ $('Fehlerdaten prüfen').first().json.message }}\nIn agent_errors protokolliert: {{ $('Fehler protokollieren').isExecuted ? ($('Fehler protokollieren').first().json.error ? 'nein, Eintrag fehlgeschlagen (' + ($('Fehler protokollieren').first().json.error?.message ?? $('Fehler protokollieren').first().json.error) + ')' : 'ja') : 'nein, Mandant oder Task-ID ungueltig' }}\n\nDer Agent-Aufruf ist nach 3 Versuchen fehlgeschlagen (n8n wartet dazwischen hoechstens 5 Sekunden).\nBitte Container-Status pruefen und den Task in cf-review manuell erneut anstossen."
+        },
+        "credentials": {
+          "smtp": {
+            "id": "2EL9izrB96ZOx0mX",
+            "name": "SMTP SEO-ContentFactory"
+          }
+        },
+        "webhookId": "9ffe5a72-ad32-4f5b-a565-91c8b752c5b8"
+      }
+    ],
+    "connections": {
+      "Status-Webhook": {
+        "main": [
+          [
+            {
+              "node": "Status Switch",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Status Switch": {
+        "main": [
+          [
+            {
+              "node": "Agent 1 – Datenbriefing",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Agent 2 – SEO-Recherche",
+              "type": "main",
+              "index": 0
+            },
+            {
+              "node": "Agent 5 – Discover (auto)",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Agent 3 – Content-Creator",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Agent 4 – QA",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Agent 5 – Shopware-Schreiber",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Agent 5 – Erlebniswelt-Wechsel",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Agent 1 – Datenbriefing": {
+        "main": [
+          [],
+          [
+            {
+              "node": "Fehlerdaten prüfen",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Agent 2 – SEO-Recherche": {
+        "main": [
+          [],
+          [
+            {
+              "node": "Fehlerdaten prüfen",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Agent 3 – Content-Creator": {
+        "main": [
+          [],
+          [
+            {
+              "node": "Fehlerdaten prüfen",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Agent 4 – QA": {
+        "main": [
+          [],
+          [
+            {
+              "node": "Fehlerdaten prüfen",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Agent 5 – Shopware-Schreiber": {
+        "main": [
+          [],
+          [
+            {
+              "node": "Fehlerdaten prüfen",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Agent 5 – Discover (auto)": {
+        "main": [
+          [],
+          [
+            {
+              "node": "Fehlerdaten prüfen",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Agent 5 – Erlebniswelt-Wechsel": {
+        "main": [
+          [],
+          [
+            {
+              "node": "Fehlerdaten prüfen",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Fehler protokollieren": {
+        "main": [
+          [
+            {
+              "node": "Empfänger lesen",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Fehlerdaten prüfen": {
+        "main": [
+          [
+            {
+              "node": "Daten gültig?",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Daten gültig?": {
+        "main": [
+          [
+            {
+              "node": "Fehler protokollieren",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Empfänger lesen",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Empfänger lesen": {
+        "main": [
+          [
+            {
+              "node": "Empfänger gesetzt?",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Empfänger gesetzt?": {
+        "main": [
+          [
+            {
+              "node": "Fehler-Benachrichtigung",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    },
+    "nodeGroups": [],
+    "authors": "Christian Säum",
+    "name": null,
+    "description": null,
+    "autosaved": false,
+    "workflowPublishHistory": [
+      {
+        "createdAt": "2026-06-28T19:34:17.686Z",
+        "id": 3,
+        "workflowId": "V9OZrLb5ZWEpt3rT",
+        "versionId": "f775c638-891a-4dae-b96f-bc4205e48100",
+        "event": "activated",
+        "userId": "ec96f8e5-5e87-4189-b66d-1d1b3dd2fdec"
+      }
+    ]
+  }
+}

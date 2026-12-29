@@ -1,0 +1,96 @@
+{% extends 'layout.html.twig' %}
+
+{# Issue #215: Search Console, KI-Daten (scope=generativeAi). #}
+{% block title %}Search Console: KI{% endblock %}
+
+{% block content %}
+    <h1 class="mb-1 text-xl font-semibold">Search Console: KI</h1>
+    <p class="mb-3 text-sm text-slate-500">Klicks und Impressionen aus den KI-Funktionen von Google neben den Web-Zahlen, {{ period.label }}, Markt {{ channel }}.</p>
+
+    {% set source = 'google_ai' %}
+    {% include 'chart/_search_console_source.html.twig' %}
+
+    <div class="mb-3 flex flex-wrap items-center gap-2">
+        <span class="text-sm text-slate-500">Markt:</span>
+        {% for c in channels %}
+            {# URL comes from the router, no user input. #}
+            {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+            <a href="{{ path('search_console_ai', {tenant: active_tenant(), sales_channel: c}|merge(period.query)) }}" class="rounded px-2 py-1 text-sm {{ c == channel ? 'bg-slate-200 font-medium' : 'text-slate-600 hover:bg-slate-100' }}">{{ c }}</a>
+        {% endfor %}
+    </div>
+
+    {% include 'chart/_period.html.twig' %}
+
+    <p class="mb-4 rounded border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600">
+        Google liefert für die KI-Funktionen nur Klicks, Impressionen und CTR je Seite, Land, Gerät und Tag, <strong>keine Position und keine Suchanfragen</strong>. Die Daten beginnen am 18.05.2026.
+        Nach unseren Messungen sind die KI-Zahlen ein <strong>Teil</strong> der Web-Zahlen: Bei keiner Seite und keinem Tag liegen sie darüber. Google bestätigt das nicht, deshalb werden KI- und Web-Zahlen <strong>nie addiert</strong>.
+        Die Summen über die Seiten liegen etwas über der Tagessumme, die Google selbst meldet.
+    </p>
+
+    {% if not has_data %}
+        <p class="rounded border border-slate-200 bg-white p-4 text-sm text-slate-500">Für diesen Markt und Zeitraum liegen keine KI-Daten vor.</p>
+    {% else %}
+        <div class="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div class="rounded border border-slate-200 bg-white p-3">
+                <div class="text-xs text-slate-500">KI-Impressionen</div>
+                <div class="text-lg font-semibold">{{ totals.impressions|number_format(0, ',', '.') }}</div>
+            </div>
+            <div class="rounded border border-slate-200 bg-white p-3">
+                <div class="text-xs text-slate-500">KI-Klicks</div>
+                <div class="text-lg font-semibold">{{ totals.clicks|number_format(0, ',', '.') }}</div>
+            </div>
+            <div class="rounded border border-slate-200 bg-white p-3">
+                <div class="text-xs text-slate-500">KI-CTR</div>
+                <div class="text-lg font-semibold">{{ totals.ctr is null ? '–' : (totals.ctr * 100)|number_format(1, ',', '.') ~ ' %' }}</div>
+            </div>
+            <div class="rounded border border-slate-200 bg-white p-3">
+                <div class="text-xs text-slate-500">Anteil an den Web-Impressionen</div>
+                <div class="text-lg font-semibold">{{ totals.share is null ? '–' : (totals.share * 100)|number_format(1, ',', '.') ~ ' %' }}</div>
+                <div class="text-xs text-slate-400">nur Tage mit KI-Daten</div>
+            </div>
+        </div>
+
+        <div class="grid gap-4 lg:grid-cols-2">
+            <section class="rounded border border-slate-200 bg-white p-4">
+                <h2 class="mb-1 text-sm font-semibold">Impressionen: Web und KI</h2>
+                <p class="mb-1 text-xs text-slate-500">Web links, KI rechts (andere Größenordnung, deshalb zwei Achsen).</p>
+                <div style="height: 264px">{{ render_chart(impressions) }}</div>
+            </section>
+            <section class="rounded border border-slate-200 bg-white p-4">
+                <h2 class="mb-1 text-sm font-semibold">Klicks: Web und KI</h2>
+                <p class="mb-1 text-xs text-slate-500">Web links, KI rechts.</p>
+                <div style="height: 264px">{{ render_chart(clicks) }}</div>
+            </section>
+        </div>
+
+        <h2 class="mb-2 mt-6 text-lg font-semibold">Top 50 Seiten nach KI-Impressionen</h2>
+        <div class="overflow-x-auto rounded border border-slate-200 bg-white">
+            <table class="w-full text-left text-sm">
+                <thead class="border-b border-slate-200 bg-slate-50 text-xs text-slate-500">
+                    <tr>
+                        <th class="px-3 py-2">URL</th>
+                        <th class="px-3 py-2 text-right">KI-Impressionen</th>
+                        <th class="px-3 py-2 text-right">KI-Klicks</th>
+                        <th class="px-3 py-2 text-right">KI-CTR</th>
+                        <th class="px-3 py-2 text-right">Web-Impressionen</th>
+                        <th class="px-3 py-2 text-right">KI-Anteil</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for p in pages %}
+                        <tr class="border-b border-slate-100 last:border-0">
+                            <td class="max-w-xl truncate px-3 py-1.5 text-slate-500" title="{{ p.url }}">{{ p.url }}</td>
+                            <td class="px-3 py-1.5 text-right">{{ p.impressions|number_format(0, ',', '.') }}</td>
+                            <td class="px-3 py-1.5 text-right">{{ p.clicks|number_format(0, ',', '.') }}</td>
+                            <td class="px-3 py-1.5 text-right">{{ p.impressions > 0 ? (p.clicks / p.impressions * 100)|number_format(1, ',', '.') ~ ' %' : '–' }}</td>
+                            <td class="px-3 py-1.5 text-right">{{ p.web_impressions is null ? '–' : p.web_impressions|number_format(0, ',', '.') }}</td>
+                            <td class="px-3 py-1.5 text-right">{{ p.web_impressions is null or p.web_impressions == 0 ? '–' : (p.impressions / p.web_impressions * 100)|number_format(1, ',', '.') ~ ' %' }}</td>
+                        </tr>
+                    {% else %}
+                        <tr><td colspan="6" class="px-3 py-4 text-center text-slate-500">Keine Seiten gefunden.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+{% endblock %}

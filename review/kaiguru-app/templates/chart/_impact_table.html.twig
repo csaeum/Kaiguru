@@ -1,0 +1,31 @@
+{# Expects: rows (from ImpactRepository), empty (text). #}
+<div class="mb-6 overflow-x-auto rounded border border-slate-200 bg-white">
+    <table class="w-full text-left text-sm">
+        <thead class="border-b border-slate-200 bg-slate-50 text-xs text-slate-500">
+            <tr>
+                <th class="px-3 py-2">Seite</th>
+                <th class="px-3 py-2">Sprache</th>
+                <th class="px-3 py-2">Optimiert am</th>
+                <th class="px-3 py-2 text-right">Position vorher</th>
+                <th class="px-3 py-2 text-right">nachher</th>
+                <th class="px-3 py-2 text-right">Gewinn</th>
+                <th class="px-3 py-2 text-right">CTR (Punkte)</th>
+                <th class="px-3 py-2 text-right">Impressionen (%)</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for r in rows %}
+                <tr class="border-b border-slate-100">
+                    <td class="max-w-md truncate px-3 py-1.5" title="{{ r.url }}">{{ r.url }}</td>
+                    <td class="px-3 py-1.5">{{ r.locale }}</td>
+                    <td class="px-3 py-1.5">{{ r.optimized_on|date('d.m.Y') }}{% if not r.after_window_complete %} <span class="text-xs text-slate-500">läuft noch</span>{% endif %}</td>
+                    {% for value in [r.position_before, r.position_after, r.position_improvement, r.ctr_delta_pct_points, r.impressions_delta_pct] %}
+                        <td class="px-3 py-1.5 text-right">{{ value is null ? '–' : value|number_format(loop.index == 4 ? 2 : 1, ',', '.') }}</td>
+                    {% endfor %}
+                </tr>
+            {% else %}
+                <tr><td colspan="8" class="px-3 py-4 text-center text-slate-500">{{ empty }}</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>

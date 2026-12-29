@@ -1,0 +1,39 @@
+{# Expects: kind, id, channel, competitor_urls #}
+{% set tenant = active_tenant() %}
+{% set may_edit = is_granted('ROLE_MAIN_USER') %}
+<section id="competitor-urls" class="mb-4 rounded border border-slate-200 bg-white p-3 text-sm">
+    <h2 class="mb-1 font-semibold">Kuratierte Konkurrenz-URLs</h2>
+    <p class="mb-2 text-xs text-slate-500">Echte Konkurrenten für die Recherche und die Lückenanalyse.</p>
+    {% for c in competitor_urls %}
+        <div class="flex flex-wrap items-center gap-2 border-t border-slate-100 py-1" data-competitor-url>
+            {% if c.url|is_http_url %}
+                {# Scheme is checked by is_http_url above. #}
+                {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+                <a href="{{ c.url }}" target="_blank" rel="noopener" class="break-all text-sky-700 underline">{{ c.url }}</a>
+            {% else %}
+                <span class="break-all">{{ c.url }}</span>
+            {% endif %}
+            {% if c.label %}<span class="text-slate-500">{{ c.label }}</span>{% endif %}
+            <span class="rounded bg-slate-200 px-1.5 py-0.5 text-xs">{{ c.sales_channel == 'all' ? 'alle Märkte' : 'nur ' ~ c.sales_channel }}</span>
+            {% if may_edit %}
+    <form method="post" action="{{ path('competitor_url_delete', {kind: kind, id: id, entryId: c.id, tenant: tenant}) }}" class="ml-auto">
+                    <input type="hidden" name="_token" value="{{ csrf_token('catalog') }}">
+                    <input type="hidden" name="sales_channel" value="{{ channel }}">
+                    <button type="submit" class="rounded border border-red-300 px-2 py-0.5 text-xs text-red-700 hover:bg-red-50">Entfernen</button>
+                </form>
+            {% endif %}
+        </div>
+    {% else %}
+        <p class="text-slate-500">Noch keine kuratierten Konkurrenten hinterlegt.</p>
+    {% endfor %}
+    {% if may_edit %}
+    <form method="post" action="{{ path('competitor_url_add', {kind: kind, id: id, tenant: tenant}) }}" class="mt-3 grid gap-2">
+        <input type="hidden" name="_token" value="{{ csrf_token('catalog') }}">
+        <input type="hidden" name="sales_channel" value="{{ channel }}">
+        <input type="url" name="url" required placeholder="https://konkurrent.de/seite" aria-label="Adresse" class="rounded border border-slate-300 px-2 py-1">
+        <input type="text" name="label" placeholder="Notiz (optional)" aria-label="Notiz" class="rounded border border-slate-300 px-2 py-1">
+        <label class="text-xs text-slate-600"><input type="checkbox" name="all_channels" value="1"> gilt für alle Märkte, sonst nur für {{ channel }}</label>
+        <button type="submit" class="justify-self-start rounded border border-slate-300 px-3 py-1 hover:bg-slate-100">Hinzufügen</button>
+    </form>
+    {% endif %}
+</section>

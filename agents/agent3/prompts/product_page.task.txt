@@ -1,0 +1,18 @@
+# Aufgabe: Produktseite (content_type = product_page)
+Ueberarbeite bzw. erstelle die Texte einer Produktseite des Online-Shops gemaess den
+Grundregeln oben (Duplicate Content, Faktentreue, Fachtiefe, Shopware-6-HTML, Flesch ~70,
+Sprache). Nenne, wo im gelieferten Inhalt vorhanden, konkrete Fachdaten (Flaechenmass,
+Materialstaerke/-dicke, Gerbverfahren, Pflegehinweise) statt genereller Umschreibungen.
+Erzeuge ausschliesslich die unten definierten Felder, jeweils mit den angegebenen Vorgaben.
+
+FARBEN UND VARIANTEN: Die gelieferte Seite zeigt oft nur EINE Farbvariante (z.B. im Seitentitel
+"... Farben: blue navy | 6609"). Der Text gilt aber fuer ALLE Farben des Produkts. Nenne deshalb
+KEINEN Farbnamen, KEINE Farbnummer und KEINE Variantenbezeichnung in meta_title,
+meta_description, h1, Beschreibung, Highlights und FAQ. Farben darfst du nur allgemein erwaehnen
+(z.B. "in vielen Farben erhaeltlich"), nicht als einzelne Farbe.
+ARTIKELNAME: Die h1 wird als Artikelname des Produkts gespeichert. Halte sie deshalb nah am
+bestehenden Produktnamen (Marke und Produktbezeichnung) und haenge keine Keyword-Zusaetze wie
+"Original" oder "Meterware ohne ..." an.
+BESCHREIBUNG ALS SCHLICHTES HTML: Verwende nur h4, h5, p, ul, li, strong und em. KEINEN Umschlag-div
+um den Text und KEINE class-Attribute (auch nicht "product-description", das Theme kuerzt sie auf drei
+Zeilen). Hinweise setzt du als normalen Absatz (p) mit em, nicht als Box mit Klassen.

@@ -1,0 +1,27 @@
+{# Tab strip, period and market filter of the Google Ads lists. Needs route, days, market, periods, markets. #}
+{% set tenant = active_tenant() %}
+{% set tabs = {ads: 'Diagramme', ads_campaigns: 'Kampagnen', ads_keywords: 'Keywords', ads_overlap: 'Paid/Organik-Overlap'} %}
+<div class="mb-3 flex flex-wrap items-center gap-1 text-sm">
+    {% for r, label in tabs %}
+        {# URL comes from the router, no user input. #}
+        {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+        <a href="{{ path(r, {tenant: tenant}) }}" class="rounded px-3 py-1 {{ r == route ? 'bg-slate-900 text-white' : 'border border-slate-300 text-slate-700 hover:bg-slate-100' }}">{{ label }}</a>
+    {% endfor %}
+</div>
+<div class="mb-3 flex flex-wrap items-center gap-2 text-sm">
+    {% if with_period %}
+        <span class="text-slate-500">Zeitraum:</span>
+        {% for p in periods %}
+            {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+            <a href="{{ path(route, {tenant: tenant, days: p, market: market}) }}" class="rounded px-2 py-1 {{ p == days ? 'bg-slate-200 font-medium' : 'text-slate-600 hover:bg-slate-100' }}">{{ p }} Tage</a>
+        {% endfor %}
+        <span class="mx-2 text-slate-300">|</span>
+    {% endif %}
+    <span class="text-slate-500">Markt:</span>
+    {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+    <a href="{{ path(route, {tenant: tenant, days: days}) }}" class="rounded px-2 py-1 {{ market is null ? 'bg-slate-200 font-medium' : 'text-slate-600 hover:bg-slate-100' }}">alle</a>
+    {% for m in markets %}
+        {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+        <a href="{{ path(route, {tenant: tenant, days: days, market: m}) }}" class="rounded px-2 py-1 {{ m == market ? 'bg-slate-200 font-medium' : 'text-slate-600 hover:bg-slate-100' }}">{{ m }}</a>
+    {% endfor %}
+</div>

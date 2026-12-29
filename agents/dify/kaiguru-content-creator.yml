@@ -1,0 +1,185 @@
+app:
+  description: ''
+  icon: 🤖
+  icon_background: '#FFEAD5'
+  icon_type: emoji
+  mode: workflow
+  name: KaiGuru-Content-Creator
+  use_icon_as_answer_icon: false
+dependencies:
+- current_identifier: null
+  type: marketplace
+  value:
+    marketplace_plugin_unique_identifier: langgenius/mistralai:0.0.17@c76347c673bcc71c6a450e6668665def8c94eae304555a72635a214d308c84a5
+    version: null
+kind: app
+version: 0.6.0
+workflow:
+  conversation_variables: []
+  environment_variables: []
+  features:
+    file_upload:
+      allowed_file_extensions:
+      - .JPG
+      - .JPEG
+      - .PNG
+      - .GIF
+      - .WEBP
+      - .SVG
+      allowed_file_types:
+      - image
+      allowed_file_upload_methods:
+      - local_file
+      - remote_url
+      enabled: false
+      fileUploadConfig:
+        attachment_image_file_size_limit: 2
+        audio_file_size_limit: 50
+        batch_count_limit: 5
+        file_size_limit: 15
+        file_upload_limit: 20
+        image_file_batch_limit: 10
+        image_file_size_limit: 10
+        single_chunk_attachment_limit: 10
+        video_file_size_limit: 100
+        workflow_file_upload_limit: 10
+      image:
+        enabled: false
+        number_limits: 3
+        transfer_methods:
+        - local_file
+        - remote_url
+      number_limits: 3
+    opening_statement: ''
+    retriever_resource:
+      enabled: false
+    sensitive_word_avoidance:
+      enabled: false
+    speech_to_text:
+      enabled: false
+    suggested_questions: []
+    suggested_questions_after_answer:
+      enabled: false
+    text_to_speech:
+      enabled: false
+      language: ''
+      voice: ''
+  graph:
+    edges:
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: start
+        targetType: llm
+      id: 1789206459443-source-1789206728000-target
+      source: '1789206459443'
+      sourceHandle: source
+      target: '1789206728000'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: llm
+        targetType: end
+      id: 1789206728000-source-1789206728100-target
+      source: '1789206728000'
+      sourceHandle: source
+      target: '1789206728100'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    nodes:
+    - data:
+        selected: false
+        title: Start
+        type: start
+        variables:
+        - label: system_prompt
+          max_length: 48000
+          options: []
+          required: true
+          type: paragraph
+          variable: system_prompt
+        - label: user_prompt
+          max_length: 48000
+          options: []
+          required: true
+          type: paragraph
+          variable: user_prompt
+      height: 135
+      id: '1789206459443'
+      position:
+        x: 456.9292703780093
+        y: 682.5260114202076
+      positionAbsolute:
+        x: 456.9292703780093
+        y: 682.5260114202076
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    - data:
+        context:
+          enabled: false
+          variable_selector: []
+        model:
+          completion_params:
+            temperature: 0.7
+          mode: chat
+          name: mistral-large-2512
+          provider: langgenius/mistralai/mistralai
+        prompt_template:
+        - id: bf1f2075-39fd-477a-922d-6bd8914f13be
+          role: system
+          text: '{{#1789206459443.system_prompt#}}'
+        - id: 50ae1475-cebb-461d-a04d-b97ad22fc6a6
+          role: user
+          text: '{{#1789206459443.user_prompt#}}'
+        selected: true
+        title: LLM
+        type: llm
+        vision:
+          enabled: false
+      height: 88
+      id: '1789206728000'
+      position:
+        x: 770.1838457297649
+        y: 703.5260114202076
+      positionAbsolute:
+        x: 770.1838457297649
+        y: 703.5260114202076
+      selected: true
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    - data:
+        outputs:
+        - value_selector:
+          - '1789206728000'
+          - text
+          variable: result
+        selected: false
+        title: Ende
+        type: end
+      height: 88
+      id: '1789206728100'
+      position:
+        x: 1067.8551629021665
+        y: 703.5260114202076
+      positionAbsolute:
+        x: 1067.8551629021665
+        y: 703.5260114202076
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    viewport:
+      x: -313.4586659809951
+      y: -293.4514670914807
+      zoom: 0.9550857845535844
+  rag_pipeline_variables: []

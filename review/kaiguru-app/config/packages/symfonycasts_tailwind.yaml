@@ -1,0 +1,3 @@
+# Tailwind without Node.js. tools/tailwind_werkzeug.sh fetches the binary and checks its checksum.
+symfonycasts_tailwind:
+    binary: '%kernel.project_dir%/var/werkzeuge/tailwindcss'

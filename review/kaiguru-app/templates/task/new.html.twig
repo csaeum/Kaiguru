@@ -1,0 +1,66 @@
+{% extends 'layout.html.twig' %}
+
+{% block title %}Neue Aufgabe{% endblock %}
+
+{% block content %}
+    {% set tenant = active_tenant() %}
+    <h1 class="mb-3 text-xl font-semibold">Neue Aufgabe anlegen</h1>
+    <p class="mb-4 max-w-xl rounded border border-amber-200 bg-amber-50 p-3 text-sm">Pro Locale eine eigene Aufgabe anlegen, jeder Markt wird für sich optimiert.</p>
+
+    <form method="post" action="{{ path('task_create', {tenant: tenant}) }}" class="grid max-w-xl gap-3 text-sm">
+        <input type="hidden" name="_token" value="{{ csrf_token('task-new') }}">
+        <label class="grid gap-1">Name / Seitenbezeichnung
+            <input type="text" name="title" required placeholder="z. B. Produktname, Kategoriename oder Blog-Titel" class="rounded border border-slate-300 px-2 py-1">
+        </label>
+        <div class="grid grid-cols-2 gap-3">
+            <label class="grid gap-1">CMS-Typ
+                <select name="cms_type" id="cms_type" required class="rounded border border-slate-300 bg-white px-2 py-1">
+                    {% for value, label in cms_types %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+                </select>
+            </label>
+            <label class="grid gap-1">Locale
+                <select name="locale" required class="rounded border border-slate-300 bg-white px-2 py-1">
+                    {% for value in locales %}<option value="{{ value }}">{{ value }}</option>{% endfor %}
+                </select>
+            </label>
+        </div>
+        <label class="grid gap-1">Live-URL
+            <input type="url" name="url" placeholder="https://…" class="rounded border border-slate-300 px-2 py-1">
+        </label>
+        <div class="grid grid-cols-2 gap-3">
+            <label class="grid gap-1">Priorität
+                <select name="priority" class="rounded border border-slate-300 bg-white px-2 py-1">
+                    {% for value, label in {high: 'Hoch', medium: 'Mittel', low: 'Niedrig'} %}
+                        <option value="{{ value }}" {% if value == 'medium' %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label class="grid gap-1">Aufgaben-Typ
+                <select name="task_type" class="rounded border border-slate-300 bg-white px-2 py-1">
+                    {% for value, label in task_types %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+                </select>
+            </label>
+        </div>
+        <label class="flex items-center gap-2"><input type="checkbox" name="create_social_posts" id="social" value="1"> Social-Posts erstellen lassen</label>
+        <label class="flex items-center gap-2"><input type="checkbox" name="analyze_competitors" value="1"> Konkurrenten analysieren (kostet DataForSEO-Guthaben)</label>
+        <label class="flex items-center gap-2"><input type="checkbox" name="auto_advance" value="1" checked> Agenten automatisch weiterlaufen lassen, sonst wird jeder Schritt einzeln gestartet</label>
+        <label class="grid gap-1">Interne Notiz (der Agent sieht sie nicht)
+            <textarea name="notes" rows="2" class="rounded border border-slate-300 px-2 py-1"></textarea>
+        </label>
+        <label class="grid gap-1">Custom Prompt (ergänzt den SEO-Kontext)
+            <textarea name="custom_prompt" rows="3" placeholder="Besondere Anforderungen, Keywords, Tonalität …" class="rounded border border-slate-300 px-2 py-1"></textarea>
+        </label>
+        <div class="flex items-center gap-3">
+            <button type="submit" class="rounded bg-slate-900 px-3 py-1.5 font-medium text-white hover:bg-slate-700">Aufgabe anlegen</button>
+            {# URL comes from the router, no user input. #}
+            {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+            <a href="{{ path('board', {tenant: tenant}) }}" class="text-slate-600 underline">Abbrechen</a>
+        </div>
+    </form>
+    <script>
+        // Sulu blog posts get social posts by default, the box stays editable.
+        document.getElementById('cms_type').addEventListener('change', function () {
+            document.getElementById('social').checked = this.value === 'sulu_blog';
+        });
+    </script>
+{% endblock %}

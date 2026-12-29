@@ -1,0 +1,16 @@
+# Own images: <name> <dockerfile directory> <directory for the "shared" build context, or ->
+# Uploaded to the registry. Images that must not be uploaded are in images-local.txt (#486).
+agent1 agents/agent1 -
+agent2 agents/agent2 pipelines/_shared
+agent3 agents/agent3 pipelines/_shared
+agent4 agents/agent4 pipelines/_shared
+agent5 agents/agent5 -
+gsc-pipeline pipelines/gsc pipelines/_shared
+bing-pipeline pipelines/bing pipelines/_shared
+matomo-pipeline pipelines/matomo pipelines/_shared
+dataforseo-pipeline pipelines/dataforseo pipelines/_shared
+google-ads-pipeline pipelines/google_ads pipelines/_shared
+shopware-pipeline pipelines/shopware pipelines/_shared
+opportunity-detector pipelines/opportunity_detector pipelines/_shared
+impact-calculator pipelines/impact_calculator pipelines/_shared
+app review/kaiguru-app -

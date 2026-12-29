@@ -1,0 +1,67 @@
+# Secrets & lokale Konfiguration
+.env
+# Symfony's .env holds placeholders only and is committed by convention.
+!review/kaiguru-app/.env
+.env.local
+.env.*.local
+# Nebendateien des atomaren .env-Schreibvorgangs (Issue #274). Bewusst einzeln aufgefuehrt
+# statt als .env.* -- das wuerde die getrackte .env.example mit ignorieren. `.env.bak*` mit
+# Stern, damit auch von Hand angelegte Sicherungen (z. B. .env.bak-issue158-20260815224915,
+# so real auf Kaiguru vorhanden) erfasst sind.
+.env.bak*
+.env.lock
+.env.*.tmp
+**/secrets.toml
+**/.dlt/secrets.toml
+
+# Ausnahme: Symlinks auf die Root-.env pro Sub-Stack (Issue #47).
+# Enthalten keine Secrets, nur einen relativen Pfad (../.env).
+!/core/.env
+!/agents/.env
+!/pipelines/.env
+!/review/.env
+
+# Claude-Code-Sitzungskonfiguration (Issue #276 Punkt 11): enthaelt u. a. ein
+# Postgres-Passwort im Klartext und war bisher NUR ueber die globale ~/.config/git/ignore
+# des Entwicklers ignoriert -- auf einem anderen Rechner waere die Datei im Repo gelandet.
+.claude/settings.local.json
+
+# Docker lokale Overrides
+docker-compose.override.yml
+docker-compose.*.local.yml
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+.pytest_cache/
+*.egg-info/
+dist/
+build/
+
+# Node
+node_modules/
+npm-debug.log
+yarn-error.log
+
+# IDE
+.DS_Store
+
+# Logs
+*.log
+logs/
+
+# Temporäre Dateien
+*.tmp
+*.bak
+
+# Issue #162: Dev-/Test-Skripte + generierte Zugangsdaten fuer die Google-Ads-API-Recherche --
+# enthalten fest eincodierte echte Secrets (CLIENT_ID/CLIENT_SECRET) bzw. einen echten
+# Refresh-Token, duerfen nie ins Repo.
+/google_ads_tokens.json
+/scratchpad/
+
+# Local DDEV certificates and router config (contain a private key, never commit)
+/review/kaiguru-app/.ddev/traefik/

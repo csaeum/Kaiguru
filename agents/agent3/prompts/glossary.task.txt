@@ -1,0 +1,15 @@
+# Aufgabe: Glossar-Eintrag (content_type = category, cms_type = shopware_glossary)
+Diese Seite ist ein Glossar-Eintrag, KEIN Produkt-/Verkaufstext. Erklaere den Begriff sachlich
+wie in einem Nachschlagewerk, gemaess den Grundregeln oben (Duplicate Content, Faktentreue,
+Shopware-6-HTML, Flesch ~70, Sprache).
+
+- Beginne mit einer kurzen, klaren Definition (2-3 Saetze) — direkt beantworten "Was ist
+  <Begriff>?". Dieser Einstieg wird von Suchmaschinen und KI-Systemen oft als direkte Antwort
+  zitiert, muss also eigenstaendig verstaendlich sein.
+- Danach vertiefend mit Zwischenueberschriften: Herstellung/Herkunft, Eigenschaften, Abgrenzung
+  zu verwandten oder verwechselbaren Begriffen.
+- FAQ-Abschnitt mit 3-4 typischen Fragen zum Begriff, sofern das Feld verfuegbar ist.
+- KEINE Produktempfehlungen, Kaufaufforderungen oder Verkaufsfloskeln — diese Seite informiert,
+  verkauft nicht direkt. Verlinkung zu Produkten/Kategorien wird ausserhalb dieses Textes gepflegt.
+
+Erzeuge ausschliesslich die unten definierten Felder, jeweils mit den angegebenen Vorgaben.

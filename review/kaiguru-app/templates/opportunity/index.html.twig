@@ -1,0 +1,152 @@
+{% extends 'layout.html.twig' %}
+{% import 'opportunity/_badges.html.twig' as badge %}
+
+{% block title %}Opportunities{% endblock %}
+
+{% block content %}
+    <div class="mb-3 flex items-center gap-3">
+        <h1 class="text-xl font-semibold">SEO-Opportunities</h1>
+        <span class="rounded bg-slate-500 px-1.5 py-0.5 text-xs text-white">{{ pager.total }}</span>
+    </div>
+
+    {% if grouped %}
+        {# Issue #380-Folge: split open work by what can be done about it #}
+        <nav class="mb-4 flex flex-wrap gap-1 border-b border-slate-200 text-sm" aria-label="Opportunity-Gruppen">
+            {% for key, label in groups %}
+                {# URL comes from the router, no user input. #}
+                {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+                <a href="{{ path('opportunities', {tenant: active_tenant(), gruppe: key, locale: filter.locale}) }}" class="-mb-px rounded-t border border-b-0 px-3 py-1.5 {{ key == group ? 'border-slate-200 bg-white font-semibold' : 'border-transparent text-slate-600 hover:bg-slate-100' }}">{{ label }} <span class="ml-1 rounded bg-slate-500 px-1.5 py-0.5 text-xs text-white">{{ group_counts[key] }}</span></a>
+            {% endfor %}
+        </nav>
+        {% if not can_create_task %}
+            <p class="mb-3 rounded border border-sky-200 bg-sky-50 p-3 text-sm">Technische Fehler werden an der Seite oder im Shop behoben. Hier entsteht keine Textaufgabe.</p>
+        {% endif %}
+    {% endif %}
+
+    <form method="get" class="mb-4 flex flex-wrap items-center gap-2 text-sm">
+        <input type="hidden" name="tenant" value="{{ active_tenant() }}">
+        <input type="hidden" name="gruppe" value="{{ group }}">
+        <select name="type" class="rounded border border-slate-300 bg-white px-2 py-1" aria-label="Typ">
+            <option value="">Alle Typen</option>
+            {% for value in types %}
+                <option value="{{ value }}" {% if filter.type == value %}selected{% endif %}>{{ value|opp_type_label }}</option>
+            {% endfor %}
+        </select>
+        <select name="locale" class="rounded border border-slate-300 bg-white px-2 py-1" aria-label="Markt">
+            <option value="">Alle Locales</option>
+            {% for value in locales %}
+                <option value="{{ value }}" {% if filter.locale == value %}selected{% endif %}>{{ value }}</option>
+            {% endfor %}
+        </select>
+        <select name="status" class="rounded border border-slate-300 bg-white px-2 py-1" aria-label="Status">
+            {% for value, label in {new: 'Neu', accepted: 'Angenommen', ignored: 'Ignoriert', resolved: 'Erledigt', all: 'Alle'} %}
+                <option value="{{ value }}" {% if filter.status == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+        <button type="submit" class="rounded border border-slate-300 bg-white px-3 py-1 hover:bg-slate-100">Filtern</button>
+        {# URL comes from the router, no user input. #}
+        {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+        <a href="{{ path('opportunities', {tenant: active_tenant(), gruppe: group}) }}" class="px-2 py-1 text-slate-600 underline">Zurücksetzen</a>
+    </form>
+
+    {% if items is empty %}
+        <p class="rounded border border-sky-200 bg-sky-50 p-3 text-sm">Keine Opportunities gefunden.</p>
+    {% else %}
+        {% set paging = {pager: pager, route: 'opportunities', query: query, count: items|length} %}
+        {% include '_partials/pager.html.twig' with paging only %}
+        <div class="overflow-x-auto rounded border border-slate-200 bg-white">
+            <table class="w-full text-left text-sm">
+                <thead class="bg-slate-800 text-white">
+                    <tr>
+                        <th class="px-2 py-1.5">{{ grouped ? 'Typen' : 'Typ' }}</th>
+                        <th class="px-2 py-1.5">Score</th>
+                        <th class="px-2 py-1.5">Prio</th>
+                        <th class="px-2 py-1.5">Locale</th>
+                        <th class="px-2 py-1.5">URL / Keyword</th>
+                        <th class="px-2 py-1.5 text-right">Pos.</th>
+                        <th class="px-2 py-1.5 text-right">Impr.</th>
+                        <th class="px-2 py-1.5 text-right">CTR</th>
+                        {% if not grouped %}<th class="px-2 py-1.5">Ziel</th>{% endif %}
+                        <th class="px-2 py-1.5"></th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for o in items %}
+                        {% set in_cooldown = grouped and o.cooldown_until and o.cooldown_until > today %}
+                        <tr class="{{ grouped and o.active_task_id ? 'bg-slate-50' : (in_cooldown ? 'bg-slate-100' : '') }}">
+                            <td class="px-2 py-1.5">
+                                {% if grouped %}
+                                    {% for t in o.opportunity_types %}<div>{{ badge.type(t) }}</div>{% endfor %}
+                                {% else %}
+                                    {{ badge.type(o.opportunity_type) }}
+                                {% endif %}
+                            </td>
+                            <td class="px-2 py-1.5">{{ badge.score(o.priority_score) }}</td>
+                            <td class="px-2 py-1.5">{{ badge.priority(o.priority) }}</td>
+                            <td class="px-2 py-1.5">{{ badge.locale(o.locale) }}</td>
+                            <td class="max-w-xs px-2 py-1.5">
+                                {% if grouped %}
+                                    {# URL comes from the router, no user input. #}
+                                    {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+                                    <a href="{{ path('opportunity_detail', {id: o.opp_ids|first, tenant: active_tenant(), gruppe: group}) }}" class="block truncate text-xs text-sky-700 underline" title="{{ o.url }}">{{ o.url }}</a>
+                                {% else %}
+                                    <div class="truncate text-xs text-slate-600" title="{{ o.url }}">{{ o.url }}</div>
+                                {% endif %}
+                                {% if not grouped and (o.url|url_path) in multi_locale_paths %}
+                                    <span class="rounded bg-amber-400 px-1 text-xs" title="Dieser Pfad hat Opportunities in mehreren Locales">mehrere Märkte</span>
+                                {% endif %}
+                                {% if o.keyword %}<span class="rounded border border-slate-200 bg-slate-50 px-1 text-xs">{{ o.keyword }}</span>{% endif %}
+                            </td>
+                            <td class="px-2 py-1.5 text-right">{{ o.avg_position ?: '—' }}</td>
+                            <td class="px-2 py-1.5 text-right">{{ o.impressions ?: '—' }}</td>
+                            <td class="px-2 py-1.5 text-right">{{ o.ctr ? (o.ctr * 100)|number_format(1, ',') ~ ' %' : '—' }}</td>
+                            {% if not grouped %}<td class="px-2 py-1.5 text-xs text-slate-500">{{ o.optimization_goal }}</td>{% endif %}
+                            <td class="px-2 py-1.5 text-right whitespace-nowrap">
+                                {% if not grouped %}
+                                    {% if o.status == 'accepted' and o.task_id %}
+                                        {# URL comes from the router, no user input. #}
+                                        {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+                                        <a href="{{ path('task_detail', {id: o.task_id, tenant: active_tenant()}) }}" class="text-xs text-sky-700 underline">Aufgabe {{ o.task_id }}</a>
+                                    {% elseif o.status == 'resolved' %}
+                                        {# Issue #380: closed by the detector, the cause is gone #}
+                                        <span class="text-xs text-emerald-700" title="Bei zwei neuen Datenständen nicht mehr gefunden">erledigt{% if o.resolved_at %} am {{ o.resolved_at|date('d.m.Y') }}{% endif %}</span>
+                                    {% else %}
+                                        <span class="text-xs text-slate-500">{{ o.status }}</span>
+                                    {% endif %}
+                                {% elseif o.active_task_id %}
+                                    {# URL comes from the router, no user input. #}
+                                    {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+                                    <a href="{{ path('task_detail', {id: o.active_task_id, tenant: active_tenant()}) }}" class="text-xs text-sky-700 underline">Aufgabe {{ o.active_task_id }} ({{ o.active_task_status }})</a>
+                                {% elseif in_cooldown %}
+                                    <span class="rounded bg-slate-500 px-1.5 py-0.5 text-xs text-white" title="Seite kürzlich optimiert, die GSC-Daten sind noch nicht aktualisiert">Beobachtung bis {{ o.cooldown_until|date('d.m.Y') }}</span>
+                                {% else %}
+                                    {% if can_create_task and is_granted('ROLE_MAIN_USER') %}
+                                    <a href="#aufgabe-{{ o.opp_ids|first }}" class="mr-1 rounded bg-emerald-600 px-2 py-0.5 text-xs text-white hover:bg-emerald-700">Aufgabe</a>
+                                    {% endif %}
+                                    {% if is_granted('ROLE_MAIN_USER') %}
+                                    <form method="post" action="{{ path('opportunity_ignore', query|merge({id: o.opp_ids|first, page: pager.page})) }}" class="inline">
+                                        <input type="hidden" name="_token" value="{{ csrf_token('opportunity-ignore') }}">
+                                        <input type="hidden" name="opp_ids" value="{{ o.opp_ids|join(',') }}">
+                                        <button type="submit" class="rounded border border-slate-300 px-2 py-0.5 text-xs hover:bg-slate-100">Ignorieren</button>
+                                    </form>
+                                    {% endif %}
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% if grouped and can_create_task and is_granted('ROLE_MAIN_USER') and not o.active_task_id and not in_cooldown %}
+                            <tr class="bg-slate-50" data-aufgabe-form>
+                                <td colspan="10" class="px-2 py-0">
+                                    <details id="aufgabe-{{ o.opp_ids|first }}" class="py-1 text-sm">
+                                        <summary class="cursor-pointer text-xs text-slate-500">Aufgabe anlegen für {{ o.url|url_path }}</summary>
+                                        {% include 'opportunity/_accept_form.html.twig' with {opp: o, cms_types: cms_types, locales: locales, tab: group} only %}
+                                    </details>
+                                </td>
+                            </tr>
+                        {% endif %}
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% include '_partials/pager.html.twig' with paging only %}
+    {% endif %}
+{% endblock %}

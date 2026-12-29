@@ -1,0 +1,102 @@
+{% extends 'layout.html.twig' %}
+
+{% block title %}Search Console{% endblock %}
+
+{% block content %}
+    <h1 class="mb-1 text-xl font-semibold">Search Console</h1>
+    <p class="mb-3 text-sm text-slate-500">Klicks, Impressionen, CTR und Position, {{ period.label }}, Markt {{ channel }}, Quelle {{ source == 'bing' ? 'Bing Webmaster Tools' : 'Google Search Console' }}.</p>
+
+    {% include 'chart/_search_console_source.html.twig' %}
+
+    <div class="mb-3 flex flex-wrap items-center gap-2">
+        <span class="text-sm text-slate-500">Markt:</span>
+        {% for c in channels %}
+            {# URL comes from the router, no user input. #}
+            {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+            <a href="{{ path('search_console', {tenant: active_tenant(), sales_channel: c, source: source}|merge(period.query)) }}" class="rounded px-2 py-1 text-sm {{ c == channel ? 'bg-slate-200 font-medium' : 'text-slate-600 hover:bg-slate-100' }}">{{ c }}</a>
+        {% endfor %}
+    </div>
+
+    {% include 'chart/_period.html.twig' %}
+
+    {% if not has_data %}
+        <p class="rounded border border-slate-200 bg-white p-4 text-sm text-slate-500">Für diesen Markt liegen keine {{ source == 'bing' ? 'Bing' : 'Search-Console' }}-Daten vor.</p>
+    {% else %}
+        <div class="grid gap-4 lg:grid-cols-2">
+            <section class="rounded border border-slate-200 bg-white p-4">
+                <h2 class="mb-2 text-sm font-semibold">Klicks und Impressionen</h2>
+                <div style="height: 280px">{{ render_chart(volume) }}</div>
+            </section>
+            <section class="rounded border border-slate-200 bg-white p-4">
+                <h2 class="mb-1 text-sm font-semibold">CTR und Ø Position</h2>
+                <p class="mb-1 text-xs text-slate-500">Position: oben ist besser (Achse umgedreht).</p>
+                <div style="height: 264px">{{ render_chart(quality) }}</div>
+            </section>
+        </div>
+
+        {% if source == 'bing' and crawl %}
+            <section class="mt-4 rounded border border-slate-200 bg-white p-4">
+                <h2 class="mb-1 text-sm font-semibold">Crawl-Statistik des Bingbot</h2>
+                <p class="mb-1 text-xs text-slate-500">Gecrawlte Seiten und Fehler pro Tag, rechte Achse: Seiten im Bing-Index.</p>
+                <div style="height: 264px">{{ render_chart(crawl) }}</div>
+            </section>
+        {% endif %}
+
+        <h2 class="mb-2 mt-6 text-lg font-semibold">Top 50 Suchanfragen nach Klicks</h2>
+        {% if source == 'bing' %}<p class="mb-2 text-xs text-slate-500">Bing liefert Suchanfragen und Seiten getrennt, deshalb gibt es hier keine Kombination aus beidem.</p>{% endif %}
+        <div class="overflow-x-auto rounded border border-slate-200 bg-white">
+            <table class="w-full text-left text-sm">
+                <thead class="border-b border-slate-200 bg-slate-50 text-xs text-slate-500">
+                    <tr>
+                        <th class="px-3 py-2">Suchanfrage</th>
+                        {% if source != 'bing' %}<th class="px-3 py-2">URL</th>{% endif %}
+                        <th class="px-3 py-2 text-right">Klicks</th>
+                        <th class="px-3 py-2 text-right">Impressionen</th>
+                        <th class="px-3 py-2 text-right">Position</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for q in queries %}
+                        <tr class="border-b border-slate-100 last:border-0">
+                            <td class="max-w-xs truncate px-3 py-1.5" title="{{ q.query }}">{{ q.query }}</td>
+                            {% if source != 'bing' %}<td class="max-w-md truncate px-3 py-1.5 text-slate-500" title="{{ q.url }}">{{ q.url }}</td>{% endif %}
+                            <td class="px-3 py-1.5 text-right">{{ q.clicks|number_format(0, ',', '.') }}</td>
+                            <td class="px-3 py-1.5 text-right">{{ q.impressions|number_format(0, ',', '.') }}</td>
+                            <td class="px-3 py-1.5 text-right">{{ q.position|number_format(1, ',', '.') }}</td>
+                        </tr>
+                    {% else %}
+                        <tr><td colspan="{{ source == 'bing' ? 4 : 5 }}" class="px-3 py-4 text-center text-slate-500">Keine Suchanfragen gefunden.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if source == 'bing' %}
+            <h2 class="mb-2 mt-6 text-lg font-semibold">Top 50 Seiten nach Klicks</h2>
+            <div class="overflow-x-auto rounded border border-slate-200 bg-white">
+                <table class="w-full text-left text-sm">
+                    <thead class="border-b border-slate-200 bg-slate-50 text-xs text-slate-500">
+                        <tr>
+                            <th class="px-3 py-2">URL</th>
+                            <th class="px-3 py-2 text-right">Klicks</th>
+                            <th class="px-3 py-2 text-right">Impressionen</th>
+                            <th class="px-3 py-2 text-right">Position</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for p in pages %}
+                            <tr class="border-b border-slate-100 last:border-0">
+                                <td class="max-w-xl truncate px-3 py-1.5 text-slate-500" title="{{ p.url }}">{{ p.url }}</td>
+                                <td class="px-3 py-1.5 text-right">{{ p.clicks|number_format(0, ',', '.') }}</td>
+                                <td class="px-3 py-1.5 text-right">{{ p.impressions|number_format(0, ',', '.') }}</td>
+                                <td class="px-3 py-1.5 text-right">{{ p.position|number_format(1, ',', '.') }}</td>
+                            </tr>
+                        {% else %}
+                            <tr><td colspan="4" class="px-3 py-4 text-center text-slate-500">Keine Seiten gefunden.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+    {% endif %}
+{% endblock %}

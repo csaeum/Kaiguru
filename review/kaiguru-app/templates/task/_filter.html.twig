@@ -1,0 +1,28 @@
+{# Expects: route, filter, locales, cms_types, with_priority #}
+<form method="get" class="mb-4 flex flex-wrap items-center gap-2 text-sm">
+    <input type="hidden" name="tenant" value="{{ active_tenant() }}">
+    <select name="locale" class="rounded border border-slate-300 bg-white px-2 py-1" aria-label="Markt">
+        <option value="">Alle Locales</option>
+        {% for value in locales %}
+            <option value="{{ value }}" {% if filter.locale == value %}selected{% endif %}>{{ value }}</option>
+        {% endfor %}
+    </select>
+    <select name="cms_type" class="rounded border border-slate-300 bg-white px-2 py-1" aria-label="CMS-Typ">
+        <option value="">Alle CMS-Typen</option>
+        {% for value, label in cms_types %}
+            <option value="{{ value }}" {% if filter.cms_type == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+    </select>
+    {% if with_priority %}
+        <select name="priority" class="rounded border border-slate-300 bg-white px-2 py-1" aria-label="Priorität">
+            <option value="">Alle Prioritäten</option>
+            {% for value, label in {high: 'Hoch', medium: 'Mittel', low: 'Niedrig'} %}
+                <option value="{{ value }}" {% if filter.priority == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+    {% endif %}
+    <button type="submit" class="rounded border border-slate-300 bg-white px-3 py-1 hover:bg-slate-100">Filtern</button>
+    {# URL comes from the router, no user input. #}
+    {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+    <a href="{{ path(route, {tenant: active_tenant()}) }}" class="px-2 py-1 text-slate-600 underline">Zurücksetzen</a>
+</form>

@@ -1,0 +1,69 @@
+{% extends 'layout.html.twig' %}
+
+{% block title %}Crawl-Selektoren{% endblock %}
+
+{% block content %}
+    {% set token = csrf_token('crawl-selector') %}
+    {% set tenant = active_tenant() %}
+    <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <h1 class="text-xl font-semibold">Crawl-Selektoren</h1>
+        {% include 'settings/_tabs.html.twig' with {active_tab: 'crawl'} %}
+    </div>
+
+    <div class="mb-4 overflow-x-auto rounded border border-slate-200 bg-white">
+        <table class="w-full text-left text-sm">
+            <thead class="border-b border-slate-200 text-xs text-slate-500">
+                <tr><th class="p-2">Inhaltstyp</th><th class="p-2">CSS-Selektor</th><th class="p-2">Bezeichnung</th><th class="p-2"></th></tr>
+            </thead>
+            <tbody>
+                {% for s in selectors %}
+                    <tr class="border-b border-slate-100 align-top last:border-0">
+                        <td class="p-2">
+                            {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+                            <form id="sel-{{ s.content_type }}" method="post" action="{{ path('settings_crawl_selector_save', {tenant: tenant}) }}">
+                                <input type="hidden" name="_token" value="{{ token }}">
+                                <input type="hidden" name="content_type" value="{{ s.content_type }}">
+                            </form>
+                            <code>{{ s.content_type }}</code>
+                        </td>
+                        <td class="p-2"><input form="sel-{{ s.content_type }}" type="text" name="container_selector" value="{{ s.container_selector }}" required maxlength="500" aria-label="CSS-Selektor für {{ s.content_type }}" class="w-full min-w-48 rounded border border-slate-300 px-2 py-1 font-mono text-xs"></td>
+                        <td class="p-2"><input form="sel-{{ s.content_type }}" type="text" name="label" value="{{ s.label }}" aria-label="Bezeichnung für {{ s.content_type }}" class="w-full min-w-48 rounded border border-slate-300 px-2 py-1 text-xs"></td>
+                        <td class="whitespace-nowrap p-2 text-right">
+                            <button form="sel-{{ s.content_type }}" type="submit" class="rounded border border-slate-300 px-2 py-1 text-xs hover:bg-slate-100">Speichern</button>
+                            {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+                            <form method="post" action="{{ path('settings_crawl_selector_delete', {contentType: s.content_type, tenant: tenant}) }}" class="inline" onsubmit="return confirm('Selektor wirklich entfernen? Agent 1 fällt danach auf den globalen Selektor main.content-main zurück.')">
+                                <input type="hidden" name="_token" value="{{ token }}">
+                                <button type="submit" class="rounded border border-slate-300 px-2 py-1 text-xs text-red-700 hover:bg-red-50" aria-label="Selektor für {{ s.content_type }} entfernen">Entfernen</button>
+                            </form>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="4" class="p-4 text-center text-slate-500">Keine Selektoren. Agent 1 nutzt überall den globalen Selektor <code>main.content-main</code>.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <section class="mb-4 rounded border border-slate-200 bg-white p-3">
+        <h2 class="mb-2 font-semibold">Neuen Selektor anlegen</h2>
+        {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+        <form method="post" action="{{ path('settings_crawl_selector_save', {tenant: tenant}) }}" class="flex flex-wrap items-end gap-2 text-sm">
+            <input type="hidden" name="_token" value="{{ token }}">
+            <label class="grid gap-1 text-xs text-slate-500">Inhaltstyp
+                <input type="text" name="content_type" list="known-cms-types" required pattern="[a-z0-9_]+" placeholder="z. B. shopware_blog" class="w-48 rounded border border-slate-300 px-2 py-1 text-sm text-slate-900">
+            </label>
+            <datalist id="known-cms-types">
+                {% for t in known_types %}<option value="{{ t }}"></option>{% endfor %}
+            </datalist>
+            <label class="grid gap-1 text-xs text-slate-500">CSS-Selektor
+                <input type="text" name="container_selector" required maxlength="500" placeholder="z. B. .cms-block-text" class="w-56 rounded border border-slate-300 px-2 py-1 font-mono text-sm text-slate-900">
+            </label>
+            <label class="grid gap-1 text-xs text-slate-500">Bezeichnung
+                <input type="text" name="label" placeholder="optional" class="w-56 rounded border border-slate-300 px-2 py-1 text-sm text-slate-900">
+            </label>
+            <button type="submit" class="rounded bg-slate-900 px-3 py-1 text-white hover:bg-slate-700">Anlegen</button>
+        </form>
+    </section>
+
+    <p class="text-xs text-slate-500"><strong>Content-Container-Selektoren:</strong> bestimmen, welchen Bereich der Live-Seite Agent 1 liest (Überschriften und Fließtext), nicht Produktraster, Cross-Selling, Blog-Teaser oder Footer, die im selben Wrapper liegen können. Der Inhaltstyp entspricht <code>cms_type</code> der Aufgabe (z. B. <code>shopware_product</code>). Fehlt ein Eintrag, nutzt Agent 1 <code>main.content-main</code>. Änderungen wirken beim nächsten Lauf, ein Neustart ist nicht nötig.</p>
+{% endblock %}

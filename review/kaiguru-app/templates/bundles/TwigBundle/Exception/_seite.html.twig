@@ -1,0 +1,15 @@
+{# Shared frame of the error pages. Deliberately independent of layout.html.twig: that needs the login and the active tenant, which may be exactly what failed. #}
+{% extends 'base.html.twig' %}
+
+{% block title %}{% block fehler_titel %}Fehler{% endblock %} – Kaiguru{% endblock %}
+
+{% block body %}
+    <main class="mx-auto max-w-xl px-4 py-24 text-center">
+        <p class="text-sm font-semibold tracking-wide text-slate-500 uppercase">Fehler {{ status_code }}</p>
+        <h1 class="mt-2 text-2xl font-semibold">{{ block('fehler_titel') }}</h1>
+        <p class="mt-4 text-slate-600">{% block fehler_text %}{% endblock %}</p>
+        {# URL comes from the router, no user input. #}
+        {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+        <a href="{{ path('home') }}" class="mt-8 inline-block rounded-md border border-slate-300 px-4 py-2 hover:bg-slate-100">Zur Startseite</a>
+    </main>
+{% endblock %}

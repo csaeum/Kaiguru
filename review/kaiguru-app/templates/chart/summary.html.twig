@@ -1,0 +1,41 @@
+{% extends 'layout.html.twig' %}
+
+{% block title %}Übersicht{% endblock %}
+
+{% block content %}
+    <h1 class="mb-1 text-xl font-semibold">Übersicht</h1>
+    <p class="mb-3 text-sm text-slate-500">Kennzahlen, {{ period.label }}{{ channel ? ', Markt ' ~ channel : ', alle Märkte' }}.</p>
+
+    <div class="mb-3 flex flex-wrap items-center gap-2">
+        <span class="text-sm text-slate-500">Markt:</span>
+        {% for c in ['']|merge(channels) %}
+            {# URL comes from the router, no user input. #}
+            {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+            <a href="{{ path('summary', {tenant: active_tenant(), sales_channel: c ?: null}|merge(period.query)) }}" class="rounded px-2 py-1 text-sm {{ c == channel ? 'bg-slate-200 font-medium' : 'text-slate-600 hover:bg-slate-100' }}">{{ c ?: 'alle' }}</a>
+        {% endfor %}
+    </div>
+
+    {% include 'chart/_period.html.twig' %}
+
+    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        {% for tile in tiles %}
+            <section class="rounded border border-slate-200 bg-white p-4">
+                <h2 class="text-sm font-semibold text-slate-700">{{ tile.title }}</h2>
+                <div class="mt-3 space-y-3">
+                    {% for m in tile.metrics %}
+                        <div>
+                            <p class="text-3xl font-semibold text-slate-900">
+                                {{ m.value is null ? '–' : m.value|number_format(0, ',', '.') ~ m.unit }}
+                                {% if m.label %}<span class="ml-1 text-sm font-normal text-slate-500">{{ m.label }}</span>{% endif %}
+                            </p>
+                            {% if m.chart %}
+                                <div style="height: 64px">{{ render_chart(m.chart) }}</div>
+                            {% endif %}
+                        </div>
+                    {% endfor %}
+                </div>
+                <p class="mt-3 text-xs text-slate-500">{{ tile.hint }}</p>
+            </section>
+        {% endfor %}
+    </div>
+{% endblock %}

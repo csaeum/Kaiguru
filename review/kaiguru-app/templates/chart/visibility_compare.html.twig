@@ -1,0 +1,103 @@
+{% extends 'layout.html.twig' %}
+
+{% macro panel(title, chart, hint) %}
+    <section class="rounded border border-slate-200 bg-white p-4">
+        <h2 class="mb-1 text-sm font-semibold">{{ title }}</h2>
+        {% if hint %}<p class="mb-1 text-xs text-slate-500">{{ hint }}</p>{% endif %}
+        {% if chart is null %}
+            <p class="py-8 text-center text-sm text-slate-500">Keine Daten im Zeitraum.</p>
+        {% else %}
+            <div style="height: 260px">{{ render_chart(chart) }}</div>
+        {% endif %}
+    </section>
+{% endmacro %}
+{% import _self as ui %}
+
+{% block title %}Sichtbarkeits-Vergleich{% endblock %}
+
+{% block content %}
+    {% set labels = {current: 'aktuell', potential: 'Potenzial'} %}
+    <h1 class="mb-1 text-xl font-semibold">Sichtbarkeits-Vergleich</h1>
+    <p class="mb-3 text-sm text-slate-500">Die eigene Domain von Markt {{ channel }} gegen deren aktive Konkurrenten, {{ period.label }}.</p>
+
+    <div class="mb-3 flex flex-wrap items-center gap-2">
+        <span class="text-sm text-slate-500">Markt:</span>
+        {% for c in channels %}
+            {# URL comes from the router, no user input. #}
+            {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+            <a href="{{ path('visibility_compare', {tenant: active_tenant(), sales_channel: c, basis: basis}|merge(period.query)) }}" class="rounded px-2 py-1 text-sm {{ c == channel ? 'bg-slate-200 font-medium' : 'text-slate-600 hover:bg-slate-100' }}">{{ c }}</a>
+        {% endfor %}
+    </div>
+
+    {% include 'chart/_period.html.twig' %}
+
+    <h2 class="mb-1 text-lg font-semibold">DataForSEO-ETV</h2>
+    <p class="mb-2 text-xs text-slate-500">DataForSEOs eigener Schätzwert für den Traffic-Wert einer Domain. Er hängt nicht davon ab, wie viele Keywords wir pro Domain abfragen, deshalb sind eigene Domains und Konkurrenten fair vergleichbar. Alle Kurven teilen eine Achse. Gezeigt werden nur die Domain und die Konkurrenten des gewählten Marktes.</p>
+    {{ ui.panel('ETV je Domain im Verlauf', etv, null) }}
+
+    <h2 class="mb-1 mt-6 text-lg font-semibold">Eigener Sichtbarkeitsindex</h2>
+    <p class="mb-2 text-xs text-slate-500">Unser eigener, nachvollziehbarer Index: Suchvolumen mal Klickwahrscheinlichkeit nach Position, kein Wert von DataForSEO. <strong>Vorbehalt:</strong> Der Score steigt mit der Zahl der abgefragten Keywords, unabhängig von der echten Marktstärke. Deshalb steht die Keyword-Anzahl in der Tabelle neben jedem Score, und für einen fairen Vergleich sollte das Keyword-Limit je Domain ähnlich hoch sein.</p>
+    <div class="mb-3 flex flex-wrap items-center gap-2 text-sm">
+        <span class="text-slate-500">Basis:</span>
+        {% for key, label in labels %}
+            {# URL comes from the router, no user input. #}
+            {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+            <a href="{{ path('visibility_compare', {tenant: active_tenant(), sales_channel: channel, basis: key, competitor: competitor_id}|merge(period.query)) }}" class="rounded px-2 py-1 {{ key == basis ? 'bg-slate-200 font-medium' : 'text-slate-600 hover:bg-slate-100' }}">{{ label }}</a>
+        {% endfor %}
+        <span class="text-xs text-slate-500">„aktuell“: Keywords, bei denen die Domain heute am besten rankt. „Potenzial“: Keywords mit dem höchsten Suchvolumen, egal wo die Domain steht.</span>
+    </div>
+
+    <div class="grid gap-4 lg:grid-cols-2">
+        <section class="rounded border border-slate-200 bg-white p-4">
+            <h2 class="mb-1 text-sm font-semibold">Score je Domain, aktuellster Wert ({{ labels[basis] }})</h2>
+            {% if scores is null %}
+                <p class="py-8 text-center text-sm text-slate-500">Noch keine Scores.</p>
+            {% else %}
+                <div style="height: {{ bar_height }}px">{{ render_chart(scores) }}</div>
+            {% endif %}
+        </section>
+        <section class="overflow-x-auto rounded border border-slate-200 bg-white p-4">
+            <h2 class="mb-2 text-sm font-semibold">Score-Details ({{ labels[basis] }})</h2>
+            <table class="w-full text-left text-sm">
+                <thead class="border-b border-slate-200 text-xs text-slate-500">
+                    <tr><th class="py-1 pr-2">Domain</th><th class="py-1 pr-2 text-right">Score</th><th class="py-1 pr-2 text-right">Keywords</th><th class="py-1 text-right">Suchvolumen</th></tr>
+                </thead>
+                <tbody>
+                    {% for r in latest %}
+                        <tr class="border-b border-slate-100 last:border-0">
+                            <td class="py-1 pr-2">{{ r.domain }}</td>
+                            <td class="py-1 pr-2 text-right">{{ r.score is null ? '–' : r.score|number_format(1, ',', '.') }}</td>
+                            <td class="py-1 pr-2 text-right">{{ r.keywords is null ? '–' : r.keywords|number_format(0, ',', '.') }}</td>
+                            <td class="py-1 text-right">{{ r.volume is null ? '–' : r.volume|number_format(0, ',', '.') }}</td>
+                        </tr>
+                    {% else %}
+                        <tr><td colspan="4" class="py-4 text-center text-slate-500">Keine Daten.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </section>
+    </div>
+
+    <h2 class="mb-2 mt-6 text-lg font-semibold">Eigene Domain im Verlauf</h2>
+    <div class="grid gap-4 lg:grid-cols-2">
+        {{ ui.panel('Score (' ~ labels[basis] ~ ') · Markt ' ~ channel, own_score, null) }}
+        {{ ui.panel('Keyword-Anzahl · Markt ' ~ channel, own_keywords, 'Sprünge im Score lassen sich mit Änderungen der Keyword-Anzahl vergleichen.') }}
+    </div>
+
+    <h2 class="mb-2 mt-6 text-lg font-semibold">Konkurrent im Verlauf</h2>
+    {% if competitors is empty %}
+        <p class="rounded border border-slate-200 bg-white p-4 text-sm text-slate-500">Für Markt {{ channel }} ist kein Konkurrent mit Keyword-Limit aktiv. Einzustellen unter Konkurrenten.</p>
+    {% else %}
+        <div class="mb-3 flex flex-wrap items-center gap-2">
+            {% for id, label in competitors %}
+                {# URL comes from the router, no user input. #}
+                {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+                <a href="{{ path('visibility_compare', {tenant: active_tenant(), sales_channel: channel, basis: basis, competitor: id}|merge(period.query)) }}" class="rounded px-2 py-1 text-sm {{ id == competitor_id ? 'bg-slate-200 font-medium' : 'text-slate-600 hover:bg-slate-100' }}">{{ label }}</a>
+            {% endfor %}
+        </div>
+        <div class="grid gap-4 lg:grid-cols-2">
+            {{ ui.panel('Score (' ~ labels[basis] ~ ')', rival_score, null) }}
+            {{ ui.panel('Keyword-Anzahl und neue Keywords', rival_keywords, 'Rechte Achse: gegenüber dem Vorlauf neu hinzugekommen (immer bezogen auf „aktuell“).') }}
+        </div>
+    {% endif %}
+{% endblock %}
