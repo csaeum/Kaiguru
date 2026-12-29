@@ -35,6 +35,14 @@ final class SessionUserFactoryTest extends TestCase
         self::assertSame(['ROLE_USER', 'ROLE_ADMIN'], $user->getRoles());
     }
 
+    public function testMainAdminGetsInOnANewInstallationWithoutTenants(): void
+    {
+        $user = (new SessionUserFactory())->create(['sub' => '1', self::ROLES => ['rolle_main_admin' => []]], []);
+
+        self::assertSame([], $user->tenants);
+        self::assertTrue($user->isAdmin());
+    }
+
     /**
      * @return iterable<string, array{string, string}>
      */

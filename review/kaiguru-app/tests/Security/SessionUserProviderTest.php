@@ -58,6 +58,14 @@ final class SessionUserProviderTest extends TestCase
         $this->provider(['c'])->refreshUser($this->user(['a', 'b']));
     }
 
+    public function testAdminStaysLoggedInWithoutAnyTenant(): void
+    {
+        $refreshed = $this->provider([])->refreshUser($this->user([], ['admin']));
+
+        self::assertInstanceOf(KaiguruUser::class, $refreshed);
+        self::assertSame([], $refreshed->tenants);
+    }
+
     public function testAdminSeesNewTenantsAndLosesRemovedOnes(): void
     {
         $refreshed = $this->provider(['b', 'c'])->refreshUser($this->user(['a', 'b'], ['admin', 'main_user']));

@@ -36,6 +36,14 @@ final class TenantContext
     }
 
     /**
+     * False auf einer neuen Installation, bevor der erste Mandant angelegt ist.
+     */
+    public function hasTenant(): bool
+    {
+        return [] !== ($this->available ??= $this->loadAvailable());
+    }
+
+    /**
      * @return non-empty-list<string>
      */
     public function available(): array

@@ -32,7 +32,7 @@ final class SessionUserProvider implements UserProviderInterface
 
         $active = $this->tenants->activeSlugs();
         $tenants = $user->isAdmin() ? $active : array_values(array_intersect($user->tenants, $active));
-        if ([] === $tenants) {
+        if ([] === $tenants && !$user->isAdmin()) {
             throw new UserNotFoundException();
         }
 

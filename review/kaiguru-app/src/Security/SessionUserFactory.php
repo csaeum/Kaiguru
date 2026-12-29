@@ -51,7 +51,8 @@ final class SessionUserFactory
         if (\in_array('admin', $permissions, true)) {
             $tenants = $knownTenants;
         }
-        if ([] === $tenants) {
+        // The main admin gets in without any tenant, otherwise nobody could create the first one.
+        if ([] === $tenants && !\in_array('admin', $permissions, true)) {
             throw new LoginDeniedException('Keinem Mandanten zugeordnet. Mindestens eine Rolle tenant_<mandant> zuweisen.');
         }
         $tenants = array_values(array_unique($tenants));
