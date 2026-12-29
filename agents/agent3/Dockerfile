@@ -1,4 +1,4 @@
-FROM python:3.12-slim
+FROM python:3.15-slim
 # Fester Nicht-root-Benutzer (Issue #344). Der Dienst schreibt nirgends hin, /app bleibt root-eigen und lesbar.
 RUN useradd --system --uid 10001 --no-create-home --shell /usr/sbin/nologin app
 WORKDIR /app
