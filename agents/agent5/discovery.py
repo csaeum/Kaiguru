@@ -465,7 +465,7 @@ def run_discovery(
     Hauptfunktion für den FastAPI-Endpoint und Standalone-Aufruf.
     Gibt Summary-Dict zurück: {erlebniswelt, cms_page_id, total, active, protected, dry_run}
     """
-    schema = f"{tenant}_cf"
+    schema = db.cf_schema(tenant)
     cred = _sw_credential(tenant)
     base_url = cred["api_url"].rstrip("/")
     token = _sw_token(base_url, cred["client_id"], cred["client_secret"])
