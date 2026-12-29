@@ -5,6 +5,7 @@
 # IMAGE_LIST selects another list. REGISTRY overrides the registry prefix: an empty REGISTRY gives
 # local names (kaiguru-<name>:<tag>) and is used for deploy/images-local.txt, whose images are built
 # on the target system and never uploaded (#486). Pushing without a registry is refused.
+# SOURCE_URL adds the OCI source label, GHCR links the package to that repository.
 # SKIP_EXISTING=1 keeps an image that already exists locally with every given tag.
 set -eu
 
@@ -42,6 +43,7 @@ grep -vE '^(#|$)' "$list" | while read -r name dir shared; do
     if [ -n "${BUILD_CACHE_DIR:-}" ] && grep -q '^FROM scratch AS cache' "$dir/Dockerfile"; then
         context_arg="$context_arg --build-context cache=$BUILD_CACHE_DIR"
     fi
+    [ -z "${SOURCE_URL:-}" ] || context_arg="$context_arg --label org.opencontainers.image.source=$SOURCE_URL"
     # shellcheck disable=SC2086
     docker buildx build --load --pull $context_arg $tag_args "$dir"
     if [ "${PUSH:-0}" = "1" ]; then
