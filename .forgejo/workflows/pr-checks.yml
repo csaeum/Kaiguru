@@ -115,6 +115,8 @@ jobs:
               apk add --no-cache git
             fi
           fi
+          # The check scripts in ci/ need bash, docker:27-cli (Alpine) has none.
+          command -v bash >/dev/null 2>&1 || apk add --no-cache bash
           git -c http.extraHeader="Authorization: token ${{ secrets.GITHUB_TOKEN }}" clone --quiet "${{ github.server_url }}/${{ github.repository }}.git" .
           git checkout --quiet "${{ github.sha }}"
       - name: docker compose config fuer alle Stacks
@@ -232,6 +234,8 @@ jobs:
               apk add --no-cache git
             fi
           fi
+          # The check scripts in ci/ need bash, docker:27-cli (Alpine) has none.
+          command -v bash >/dev/null 2>&1 || apk add --no-cache bash
           git -c http.extraHeader="Authorization: token ${{ secrets.GITHUB_TOKEN }}" clone --quiet "${{ github.server_url }}/${{ github.repository }}.git" .
           git checkout --quiet "${{ github.sha }}"
       - name: Erster Start mit dem echten Entrypoint (ohne Passwort-Variablen)
