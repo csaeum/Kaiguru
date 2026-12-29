@@ -2,7 +2,7 @@ services:
   dify-api:
     # Issue #239/#238: gepinnt auf die auf dem Referenzsystem tatsaechlich laufende,
     # validierte Version -- konsistent zur bereits gepinnten dify-plugin-daemon/dify-sandbox.
-    image: langgenius/dify-api:1.15.0
+    image: langgenius/dify-api:1.21.1
     container_name: v2-dify-api
     restart: unless-stopped
     working_dir: /app/api
@@ -58,7 +58,7 @@ services:
   dify-worker:
     # Issue #239/#238: gepinnt auf die auf dem Referenzsystem tatsaechlich laufende,
     # validierte Version -- konsistent zur bereits gepinnten dify-plugin-daemon/dify-sandbox.
-    image: langgenius/dify-api:1.15.0
+    image: langgenius/dify-api:1.21.1
     container_name: v2-dify-worker
     restart: unless-stopped
     working_dir: /app/api
