@@ -40,11 +40,13 @@
 {% import _self as nav %}
 
 {% block body %}
-    {% set tenant = active_tenant() %}
+    {# A new installation has no tenant yet: no menu, only the tenant administration. #}
+    {% set nav_has_tenant = has_tenant() %}
+    {% set tenant = nav_has_tenant ? active_tenant() : '' %}
     {% set nav_current = app.current_route %}
     {% set nav_admin = is_granted('ROLE_ADMIN') %}
     {% set nav_project_admin = is_granted('ROLE_PROJECT_ADMIN') %}
-    {% set nav_tenants = available_tenants() %}
+    {% set nav_tenants = nav_has_tenant ? available_tenants() : [] %}
     <div class="flex min-h-screen flex-col">
         <header class="sticky top-0 z-30 flex h-[60px] shrink-0 items-center gap-3 border-b border-[#e2dfde] bg-white px-5">
             {# URL comes from the router, no user input. #}
@@ -74,7 +76,7 @@
                 <div data-controller="dropdown">
                     <button type="button" class="rounded border border-[#e2dfde] px-3 py-1 text-sm text-slate-600 hover:bg-slate-50" aria-haspopup="true" aria-expanded="false" data-dropdown-target="trigger" data-action="dropdown#toggle">Admin <span aria-hidden="true">▾</span></button>
                     <ul class="fixed z-50 min-w-48 rounded-md border border-[#e2dfde] bg-white py-1 text-sm shadow-lg" data-dropdown-target="menu" hidden>
-                        {% if nav_admin %}
+                        {% if nav_admin and nav_has_tenant %}
                             {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
                             <li><a class="block px-4 py-1.5 hover:bg-slate-100 {{ nav_current == 'pipeline_health' ? 'font-semibold text-brand' : 'text-slate-800' }}" href="{{ path('pipeline_health', {tenant: tenant}) }}">Cronjob-Status</a></li>
                         {% endif %}
@@ -99,6 +101,7 @@
         </header>
 
         <div class="flex min-h-0 flex-1" data-controller="sidebar">
+            {% if nav_has_tenant %}
             <nav class="sidebar" aria-label="Hauptmenü">
                 <button type="button" class="rail-toggle" title="Menü ein-/ausklappen" aria-label="Menü ein-/ausklappen" data-action="sidebar#toggle">{{ i.icon('chevron-right') }}</button>
 
@@ -168,6 +171,7 @@
 
                 <div class="rail-version" title="Version {{ app_version }}">{{ app_version }}</div>
             </nav>
+            {% endif %}
 
             <main class="min-w-0 grow p-6">
                 {% set flash_styles = {success: 'border-green-200 bg-green-50', warning: 'border-amber-200 bg-amber-50', error: 'border-red-200 bg-red-50'} %}

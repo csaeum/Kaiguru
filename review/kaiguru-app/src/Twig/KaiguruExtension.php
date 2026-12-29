@@ -44,6 +44,12 @@ final class KaiguruExtension
         return HttpUrl::isValid($url);
     }
 
+    #[AsTwigFunction('has_tenant')]
+    public function hasTenant(): bool
+    {
+        return $this->tenants->hasTenant();
+    }
+
     #[AsTwigFunction('active_tenant')]
     public function activeTenant(): string
     {
