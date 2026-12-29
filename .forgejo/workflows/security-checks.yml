@@ -41,41 +41,13 @@ jobs:
 
       - name: Gitleaks (complete Git history)
         if: ${{ !cancelled() }}
-        run: |
-          set -e
-          file="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
-          bash .forgejo/scripts/werkzeug_laden.sh "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/$file" "${GITLEAKS_SHA256}" "/tmp/$file"
-          tar -xzf "/tmp/$file" -C /usr/local/bin gitleaks
-          gitleaks git . --no-banner --redact
-
+        run: bash ci/security.sh gitleaks
       - name: Trivy (dependencies and Dockerfiles)
         if: ${{ !cancelled() }}
-        run: |
-          set -e
-          file="trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
-          bash .forgejo/scripts/werkzeug_laden.sh "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/$file" "${TRIVY_SHA256}" "/tmp/$file"
-          tar -xzf "/tmp/$file" -C /usr/local/bin trivy
-          # The database stays in the volume, Trivy only downloads it again when it is outdated.
-          trivy fs --cache-dir "${WERKZEUG_CACHE}/trivy" --scanners vuln,misconfig --severity HIGH,CRITICAL --ignorefile .trivyignore --exit-code 1 --no-progress .
-
+        run: bash ci/security.sh trivy
       - name: Semgrep
         if: ${{ !cancelled() }}
-        run: |
-          set -e
-          pip install --quiet "semgrep==${SEMGREP_VERSION}"
-          semgrep scan --metrics=off --config p/python --config p/security-audit --config p/dockerfile --config p/php --timeout 60 --error .
-
+        run: bash ci/security.sh semgrep
       - name: pip-audit (every requirements.txt)
         if: ${{ !cancelled() }}
-        run: |
-          set -e
-          pip install --quiet "pip-audit==${PIP_AUDIT_VERSION}"
-          # grep exits 1 when the list has no entries (it is empty on purpose); that must not stop the job
-          ignores=$( { grep -vE '^(#|$)' .pip-audit-ignore || true; } | sed 's/^/--ignore-vuln /')
-          rc=0
-          for req in $(find agents pipelines review -name requirements.txt | sort); do
-            echo "=== $req ==="
-            # shellcheck disable=SC2086
-            pip-audit -r "$req" --progress-spinner off $ignores || rc=1
-          done
-          exit "$rc"
+        run: bash ci/security.sh pip-audit

@@ -12,6 +12,11 @@ Die Entwicklung läuft auf einem eigenen Git-Server, GitHub ist dessen Spiegel. 
 Requests werden deshalb nicht auf GitHub gemergt, sondern vom Maintainer übernommen. Deine Commits
 und dein Name bleiben dabei erhalten, der Pull Request wird danach geschlossen.
 
+## Prüfungen
+
+Die Befehle der CI stehen in `ci/*.sh` und lassen sich im Projekt-Root ausführen, zum Beispiel
+`bash ci/python.sh black`.
+
 ## Code
 
 - PHP: PSR-12, `strict_types`, PHPStan und PHP-CS-Fixer müssen grün sein.

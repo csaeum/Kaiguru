@@ -1,0 +1,150 @@
+name: CI
+
+# Checks for pull requests and for main. The commands live in ci/*.sh, the Forgejo workflows run the same.
+# Fork pull requests run here without any secret and with a read-only token.
+
+"on":
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python-quality:
+    runs-on: ubuntu-latest
+    container: python:3.12-slim
+    env:
+      # Keep in sync with .forgejo/workflows/pr-checks.yml.
+      BLACK_VERSION: "26.10.1"
+      FLAKE8_VERSION: "7.4.1"
+      MYPY_VERSION: "2.4.0"
+    steps:
+      - name: Install git
+        run: apt-get update -qq && apt-get install -y -qq git curl
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - name: Install tools
+        run: pip install --quiet "black==${BLACK_VERSION}" "flake8==${FLAKE8_VERSION}" "mypy==${MYPY_VERSION}"
+      - name: black
+        if: ${{ !cancelled() }}
+        run: bash ci/python.sh black
+      - name: flake8
+        if: ${{ !cancelled() }}
+        run: bash ci/python.sh flake8
+      - name: mypy
+        if: ${{ !cancelled() }}
+        run: bash ci/python.sh mypy
+      - name: Syntax
+        if: ${{ !cancelled() }}
+        run: bash ci/python.sh syntax
+      - name: cms_type maps
+        if: ${{ !cancelled() }}
+        run: bash ci/python.sh cms-types
+
+  config:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: n8n workflow JSON
+        if: ${{ !cancelled() }}
+        run: bash ci/config.sh json
+      - name: Compose files
+        if: ${{ !cancelled() }}
+        run: bash ci/config.sh compose
+
+  php-quality:
+    runs-on: ubuntu-latest
+    container: php:8.4-cli
+    services:
+      postgres:
+        image: pgvector/pgvector:pg18
+        env:
+          POSTGRES_USER: seo_dwh
+          POSTGRES_DB: seo_warehouse
+          POSTGRES_PASSWORD: ci-only-throwaway
+    defaults:
+      run:
+        shell: bash
+    env:
+      COMPOSER_VERSION: "2.10.3"
+      COMPOSER_SHA256: "7a2d379d5b8ffdaa028580ef26494c36d2feef4b178d3dd1473a4dbc5e17c8d6"
+      CRYPTOGRAPHY_VERSION: "50.0.2"
+      DATABASE_URL: "postgresql://seo_dwh:ci-only-throwaway@postgres:5432/seo_warehouse?serverVersion=18&charset=utf8"
+    steps:
+      - name: Tools
+        run: |
+          set -e
+          apt-get update -qq
+          apt-get install -y -qq --no-install-recommends git curl unzip ca-certificates libpq-dev gnupg lsb-release python3-venv >/dev/null
+          # pg_dump of Debian's own package (17) refuses to dump a v18 server, the onboarding test needs 18 (PGDG, like the image).
+          curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc | gpg --dearmor -o /usr/share/keyrings/pgdg.gpg
+          # HTTPS bypasses the runner's apt cache, whose cached PGDG index went bad on 2026-11-20 (503 "unexpected range"). Retried because the mirror is flaky.
+          echo "deb [signed-by=/usr/share/keyrings/pgdg.gpg] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" > /etc/apt/sources.list.d/pgdg.list
+          for attempt in 1 2 3; do
+            apt-get update -qq && apt-get install -y -qq --no-install-recommends postgresql-client-18 >/dev/null && break
+            [ "$attempt" = 3 ] && exit 1
+            sleep 10
+          done
+          docker-php-ext-install -j"$(nproc)" pdo_pgsql >/dev/null
+          curl -fsSL -o /usr/local/bin/composer "https://getcomposer.org/download/${COMPOSER_VERSION}/composer.phar"
+          echo "${COMPOSER_SHA256}  /usr/local/bin/composer" | sha256sum -c --quiet
+          chmod +x /usr/local/bin/composer
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - name: Install dependencies
+        if: ${{ !cancelled() }}
+        run: bash ci/php.sh install
+      - name: Dependency audit
+        if: ${{ !cancelled() }}
+        run: bash ci/php.sh audit
+      - name: Code style
+        if: ${{ !cancelled() }}
+        run: bash ci/php.sh style
+      - name: Static analysis
+        if: ${{ !cancelled() }}
+        run: bash ci/php.sh analyse
+      - name: Tailwind build
+        if: ${{ !cancelled() }}
+        run: bash ci/php.sh tailwind
+      - name: Tests
+        if: ${{ !cancelled() }}
+        env:
+          PGHOST: "postgres"
+          PGPASSWORD: "ci-only-throwaway"
+          SEO_DWH_PASSWORD: "ci-only-throwaway"
+          ADMIN_USER: "seo_dwh"
+          ADMIN_DB: "seo_warehouse"
+          INIT_DIR: "../../core/init"
+        run: bash ci/php.sh tests
+      - name: Fernet interop PHP and Python
+        if: ${{ !cancelled() }}
+        run: bash ci/php.sh fernet
+
+  database:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: First start with the real entrypoint
+        run: bash ci/database.sh entrypoint
+      - name: Fresh instance with all files of core/init
+        run: bash ci/database.sh apply
+      - name: Live setup, template, roles, alerts, backup
+        run: bash ci/database.sh live
+      - name: Cleanup
+        if: always()
+        run: bash ci/database.sh cleanup

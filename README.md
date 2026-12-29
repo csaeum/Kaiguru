@@ -130,6 +130,7 @@ pipelines/    dlt-Pipelines: gsc, bing, dataforseo, google_ads, matomo, shopware
 agents/       agent1-agent5 + Dify-Konfiguration
 review/       kaiguru-app (Symfony-Management-App)
 n8n/          Workflow-Definitionen
+ci/           Prüfskripte, gemeinsam für Forgejo und GitHub
 deploy/       Build-, Rollout- und Migrationsskripte
 docs/         Dauerhafte technische Referenz
 ```
