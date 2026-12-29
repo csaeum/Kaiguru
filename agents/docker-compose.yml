@@ -199,7 +199,7 @@ services:
       - v2-net
 
   dify-redis:
-    image: redis:7-alpine
+    image: redis:8-alpine
     container_name: v2-dify-redis
     restart: unless-stopped
     profiles:
