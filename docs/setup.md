@@ -91,6 +91,21 @@ gibt es nicht mehr .
 
 ---
 
+### Google-Refresh-Token erzeugen (Search Console, Google Ads)
+
+In der Google Cloud Console „Search Console API“ und bei Bedarf „Google Ads API“ aktivieren, den Zustimmungsbildschirm
+auf „In production“ stellen (sonst läuft der Token nach 7 Tagen ab) und einen OAuth-Client vom Typ **Desktop-App** anlegen.
+Dann auf dem eigenen PC (Python 3, keine Pakete nötig), je Dienst einmal:
+
+```bash
+python3 deploy/google_refresh_token.py gsc   # Search Console
+python3 deploy/google_refresh_token.py ads   # Google Ads
+```
+
+Client ID, Client Secret und den jeweiligen Token in der App unter den Zugangsdaten des Mandanten eintragen.
+
+---
+
 ## 7. Zitadel-Client anlegen
 
 Eine OIDC-Applikation im Zitadel-Projekt anlegen. Die Rollen heißen `rolle_main_admin`, `rolle_project_admin`,
