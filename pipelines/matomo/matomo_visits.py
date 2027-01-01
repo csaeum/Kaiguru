@@ -1,4 +1,3 @@
-import os
 import datetime
 import sys
 import time
@@ -10,8 +9,6 @@ import tenant_config  # noqa: E402
 
 from cron_status import track  # noqa: E402
 
-API_ROOT = os.environ.get("MATOMO_API_URL", "")
-
 # Issue #241: vereinzelte TLS/SNI-Fehler (TLSV1_UNRECOGNIZED_NAME) gegen die Matomo-Domain.
 # die Matomo-Domain wurden live nicht reproduzierbar reproduziert (DNS, IPv4-Konnektivitaet,
 # roher TLS-Handshake UND exakt dieser requests.post()-Call liefen im selben Container sauber
@@ -21,7 +18,7 @@ _MAX_ATTEMPTS = 3
 _RETRY_BACKOFF_SECONDS = (5, 15)
 
 
-def fetch_visits(token, idsite, start, end):
+def fetch_visits(api_url, token, idsite, start, end):
     """Holt die taegliche VisitsSummary-Serie fuer eine Site in einem Call."""
     params = {
         "module": "API",
@@ -35,7 +32,7 @@ def fetch_visits(token, idsite, start, end):
     last_exc = None
     for attempt in range(1, _MAX_ATTEMPTS + 1):
         try:
-            resp = requests.post(API_ROOT, data=params, timeout=180)
+            resp = requests.post(api_url, data=params, timeout=180)
             resp.raise_for_status()
             data = resp.json()
             if isinstance(data, dict) and data.get("result") == "error":
@@ -79,7 +76,7 @@ def main():
             print(f"[{tenant}] keine Matomo-Zugangsdaten hinterlegt, ueberspringe.")
             continue
         tenant_config.safe_slug(tenant)
-        token, sites = creds["token_auth"], creds["sites"]
+        api_url, token, sites = creds["api_url"], creds["token_auth"], creds["sites"]
 
         conn = tenant_config.connect()
         conn.autocommit = False
@@ -89,7 +86,7 @@ def main():
         gesamt = 0
 
         for channel, cfg in sites.items():
-            data = fetch_visits(token, cfg["idsite"], cfg["start"], today)
+            data = fetch_visits(api_url, token, cfg["idsite"], cfg["start"], today)
             domain_rows = 0
 
             # period=day + Datumsbereich -> dict {date: metrics}; leere Tage = [] / {}

@@ -93,8 +93,6 @@ services:
     command: ["tail", "-f", "/dev/null"]
     environment:
       DLT_DATA_DIR: /dlt-state
-      # Full URL of the Matomo API, e.g. https://matomo.example.com/index.php
-      MATOMO_API_URL: ${MATOMO_API_URL:-}
       TENANT_CREDENTIALS_ENCRYPTION_KEY: ${TENANT_CREDENTIALS_ENCRYPTION_KEY}
     volumes:
       - ./matomo/.dlt:/app/.dlt:ro

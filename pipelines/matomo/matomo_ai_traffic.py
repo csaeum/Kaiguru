@@ -1,4 +1,3 @@
-import os
 import datetime
 import sys
 
@@ -9,10 +8,8 @@ import tenant_config  # noqa: E402
 
 from cron_status import track  # noqa: E402
 
-API_ROOT = os.environ.get("MATOMO_API_URL", "")
 
-
-def _matomo_get(token, method, idsite, start, end, extra=None):
+def _matomo_get(api_url, token, method, idsite, start, end, extra=None):
     params = {
         "module": "API",
         "method": method,
@@ -24,7 +21,7 @@ def _matomo_get(token, method, idsite, start, end, extra=None):
     }
     if extra:
         params.update(extra)
-    resp = requests.post(API_ROOT, data=params, timeout=180)
+    resp = requests.post(api_url, data=params, timeout=180)
     resp.raise_for_status()
     data = resp.json()
     if isinstance(data, dict) and data.get("result") == "error":
@@ -32,31 +29,31 @@ def _matomo_get(token, method, idsite, start, end, extra=None):
     return data
 
 
-def fetch_ai_referrals(token, idsite, start, end):
+def fetch_ai_referrals(api_url, token, idsite, start, end):
     """AI Assistant Channel: Menschen, die per Link aus ChatGPT/Perplexity/Copilot etc. kommen."""
-    return _matomo_get(token, "Referrers.getAIAssistants", idsite, start, end)
+    return _matomo_get(api_url, token, "Referrers.getAIAssistants", idsite, start, end)
 
 
-def fetch_ai_agents_overview(token, idsite, start, end):
+def fetch_ai_agents_overview(api_url, token, idsite, start, end):
     """Mensch- vs. KI-Agent-Vergleich (AIAgents-Plugin, seit 2026-08-04 aktiv)."""
-    return _matomo_get(token, "AIAgents.get", idsite, start, end)
+    return _matomo_get(api_url, token, "AIAgents.get", idsite, start, end)
 
 
-def fetch_ai_chatbot_requests(token, idsite, start, end):
+def fetch_ai_chatbot_requests(api_url, token, idsite, start, end):
     """Seitenzugriffe von KI-Chatbots ohne JS-Ausfuehrung (BotTracking-Plugin,
     seit 2026-08-04 aktiv). flat=1 liefert BotTracking_AIChatbotName/-PageUrl als
     eigene Spalten statt verschachtelter Subtables."""
-    return _matomo_get(token, "BotTracking.getAIChatbotRequests", idsite, start, end, extra={"flat": 1})
+    return _matomo_get(api_url, token, "BotTracking.getAIChatbotRequests", idsite, start, end, extra={"flat": 1})
 
 
-def fetch_bot_tracking_overview(token, idsite, start, end):
+def fetch_bot_tracking_overview(api_url, token, idsite, start, end):
     """Aggregatzahlen zu KI-Chatbot-Zugriffen (Issue #188): Requests, akquirierte Besuche,
     CTR, Server-/404-Fehler. Live verifiziert (BotTracking.get), Felder sind additiv genug
     fuer eine tagesgenaue Zeitreihe -- gleiches Muster wie fetch_ai_agents_overview()."""
-    return _matomo_get(token, "BotTracking.get", idsite, start, end)
+    return _matomo_get(api_url, token, "BotTracking.get", idsite, start, end)
 
 
-def fetch_ai_page_discrepancy(token, idsite, favoured_by):
+def fetch_ai_page_discrepancy(api_url, token, idsite, favoured_by):
     """Seiten mit hoher Diskrepanz zwischen menschlichem Traffic und KI-Zitierung
     (Issue #188). discrepancy_score ist ein von Matomo UEBER DEN ANGEFRAGTEN ZEITRAUM
     berechneter Wert, auf Tagesbasis bei diesem Traffic-Volumen bedeutungslos -- deshalb
@@ -77,7 +74,7 @@ def fetch_ai_page_discrepancy(token, idsite, favoured_by):
         "token_auth": token,
         "flat": 1,
     }
-    resp = requests.post(API_ROOT, data=params, timeout=180)
+    resp = requests.post(api_url, data=params, timeout=180)
     resp.raise_for_status()
     data = resp.json()
     if isinstance(data, dict) and data.get("result") == "error":
@@ -106,7 +103,7 @@ def main():
             print(f"[{tenant}] keine Matomo-Zugangsdaten hinterlegt, ueberspringe.")
             continue
         tenant_config.safe_slug(tenant)
-        token, sites = creds["token_auth"], creds["sites"]
+        api_url, token, sites = creds["api_url"], creds["token_auth"], creds["sites"]
 
         conn = tenant_config.connect()
         conn.autocommit = False
@@ -126,7 +123,7 @@ def main():
             idsite, start = cfg["idsite"], cfg["start"]
 
             # -- AI Assistant Channel (Referrer-Traffic) --
-            data = fetch_ai_referrals(token, idsite, start, today)
+            data = fetch_ai_referrals(api_url, token, idsite, start, today)
             for date_str, rows in data.items():
                 if not rows:
                     continue
@@ -156,7 +153,7 @@ def main():
                     referral_rows += 1
 
             # -- Mensch vs. KI-Agent Uebersicht --
-            data = fetch_ai_agents_overview(token, idsite, start, today)
+            data = fetch_ai_agents_overview(api_url, token, idsite, start, today)
             for date_str, m in data.items():
                 if not m:
                     continue
@@ -195,7 +192,7 @@ def main():
                 agent_rows += 1
 
             # -- KI-Chatbot Seitenzugriffe (fuer Issue #137: Priorisierung nach echtem KI-Traffic) --
-            data = fetch_ai_chatbot_requests(token, idsite, start, today)
+            data = fetch_ai_chatbot_requests(api_url, token, idsite, start, today)
             for date_str, rows in data.items():
                 if not rows:
                     continue
@@ -225,7 +222,7 @@ def main():
                     chatbot_rows += 1
 
             # -- BotTracking-Aggregat (fuer Issue #188: Requests/Visits/CTR/Fehler) --
-            data = fetch_bot_tracking_overview(token, idsite, start, today)
+            data = fetch_bot_tracking_overview(api_url, token, idsite, start, today)
             for date_str, m in data.items():
                 if not m:
                     continue
@@ -262,7 +259,7 @@ def main():
             # -- KI-vs-Mensch-Seiten-Diskrepanz (Issue #188): Rolling-90-Tage-Snapshot,
             # kein Tages-Zeitreihen-Design (siehe fetch_ai_page_discrepancy()-Docstring) --
             for favoured_by in ("human", "ai"):
-                data = fetch_ai_page_discrepancy(token, idsite, favoured_by)
+                data = fetch_ai_page_discrepancy(api_url, token, idsite, favoured_by)
                 for row in data:
                     page_url = row.get("Actions_PageUrl") or row.get("label")
                     if not page_url:
