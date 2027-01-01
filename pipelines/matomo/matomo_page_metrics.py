@@ -9,9 +9,6 @@ from url_utils import normalize_url  # noqa: E402
 
 from cron_status import track  # noqa: E402
 
-# Top-N Seiten je Tag (begrenzt das Datenvolumen)
-PAGE_LIMIT = 100
-
 
 def fetch_page_urls(api_url, token, idsite, start, end):
     """Holt die taeglichen Seitenmetriken (flach, volle URLs) fuer eine Site."""
@@ -22,9 +19,9 @@ def fetch_page_urls(api_url, token, idsite, start, end):
         "period": "day",
         "date": f"{start},{end}",
         "flat": 1,
-        "filter_limit": PAGE_LIMIT,
         "format": "JSON",
         "token_auth": token,
+        "filter_limit": -1,  # all rows, Matomo cuts off at 100 by default
     }
     resp = requests.post(api_url, data=params, timeout=180)
     resp.raise_for_status()

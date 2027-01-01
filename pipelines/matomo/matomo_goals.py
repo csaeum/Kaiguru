@@ -29,6 +29,7 @@ def _matomo_get(api_url, token, method, idsite, start, end, extra=None):
         "date": f"{start},{end}",
         "format": "JSON",
         "token_auth": token,
+        "filter_limit": -1,  # all rows, Matomo cuts off at 100 by default
     }
     if extra:
         params.update(extra)
@@ -60,6 +61,7 @@ def fetch_goal_definitions(api_url, token, idsite):
         "idSite": idsite,
         "format": "JSON",
         "token_auth": token,
+        "filter_limit": -1,  # all rows, Matomo cuts off at 100 by default
     }
     resp = requests.post(api_url, data=params, timeout=60)
     resp.raise_for_status()
@@ -81,6 +83,7 @@ def site_has_ecommerce(api_url, token, idsite):
         "idSite": idsite,
         "format": "JSON",
         "token_auth": token,
+        "filter_limit": -1,  # all rows, Matomo cuts off at 100 by default
     }
     resp = requests.post(api_url, data=params, timeout=60)
     resp.raise_for_status()

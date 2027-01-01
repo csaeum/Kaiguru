@@ -18,6 +18,9 @@ final class CredentialServices
     /** Nur echte Geheimwerte werden maskiert, URLs, Domains und Marktcodes bleiben lesbar. */
     private const SENSITIVE_KEYS = ['client_id', 'client_secret', 'key', 'api_key', 'token', 'token_auth', 'refresh_token', 'developer_token', 'password'];
 
+    /** JSON-Felder, deren Schlüssel Marktcodes sind. Bei `domain_markets` stehen die Marktcodes in den Werten. */
+    public const MARKET_KEYED_FIELDS = ['properties', 'sites', 'domains', 'sitemap_urls'];
+
     /** Diese Felder werden im Google-Reiter nur im gemeinsamen Block gezeigt, nie doppelt. */
     public const GOOGLE_SHARED_KEYS = ['client_id', 'client_secret'];
 
@@ -51,15 +54,15 @@ final class CredentialServices
         ];
 
         return [
-            'gsc' => ['label' => 'Google Search Console', 'fields' => [...$oauth, $json('properties', 'Properties (JSON, pro Markt)', '{"de": "sc-domain:example.de", "at": "sc-domain:example.at"}')]],
+            'gsc' => ['label' => 'Google Search Console', 'fields' => [...$oauth, $json('properties', 'Properties (JSON, pro Markt)', '{"de": "sc-domain:example.de", "at": "sc-domain:example.at", "international": "sc-domain:example.com"}')]],
             'matomo' => ['label' => 'Matomo', 'fields' => [
                 $text('api_url', 'Matomo-Adresse', 'https://matomo.example.com/index.php'),
                 $text('token_auth', 'Token Auth'),
-                $json('sites', 'Sites (JSON, pro Markt)', '{"de": {"idsite": 1, "start": "2026-01-01"}, "at": {"idsite": 2, "start": "2026-01-01"}}'),
+                $json('sites', 'Sites (JSON, pro Markt)', '{"de": {"idsite": 1, "start": "2026-01-01"}, "at": {"idsite": 2, "start": "2026-01-01"}, "international": {"idsite": 3, "start": "2026-01-01"}}'),
             ]],
             'shopware_read' => ['label' => 'Shopware (Lesezugriff)', 'fields' => [
                 ...$shopware,
-                $json('domain_markets', 'Domain-Markt-Zuordnung (JSON)', '{"example.de": "de", ".at": "at", ".ch": "ch"}'),
+                $json('domain_markets', 'Domain-Markt-Zuordnung (JSON)', '{"example.de": "de", "example.at": "at", "example.ch": "ch", "example.com": "international"}'),
             ]],
             'shopware_write' => ['label' => 'Shopware (Schreibzugriff, Agent 5)', 'fields' => $shopware],
             'sitecrawl' => ['label' => 'Sitecrawl (Domains + optional abweichende Sitemap-URLs)', 'fields' => [
@@ -86,6 +89,24 @@ final class CredentialServices
                 $json('sites', 'Sites (JSON, pro Markt)', '{"de": "https://www.example.de/", "at": "https://www.example.at/"}'),
             ]],
         ];
+    }
+
+    /**
+     * Marktcodes, die in einem Feldwert vorkommen. Leer bei Feldern ohne Marktbezug.
+     *
+     * @param array<array-key, mixed> $value
+     *
+     * @return list<string>
+     */
+    public static function marketCodes(string $fieldKey, array $value): array
+    {
+        $codes = match (true) {
+            'domain_markets' === $fieldKey => array_values($value),
+            \in_array($fieldKey, self::MARKET_KEYED_FIELDS, true) => array_keys($value),
+            default => [],
+        };
+
+        return array_values(array_unique(array_map(static fn (mixed $code): string => \is_scalar($code) ? (string) $code : get_debug_type($code), $codes)));
     }
 
     public static function isSensitive(string $fieldKey): bool

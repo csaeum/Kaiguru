@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Tenant;
 
 use App\Security\KaiguruUser;
+use App\Tenant\CredentialServices;
 use App\Tenant\CredentialStore;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -93,6 +94,21 @@ final class CredentialsPageTest extends WebTestCase
             [$page->filter('[data-controller="clipboard"] code')->first()->text()],
         );
         self::assertCount(2, $page->filter('[data-action="clipboard#copy"]'));
+    }
+
+    public function testUnknownMarketCodesAreRejected(): void
+    {
+        $this->save('bing_webmaster', 'sites', '{"en": "https://example.com/"}');
+
+        self::assertNull($this->store->get('demo', 'bing_webmaster'));
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('body', 'unbekannte Marktcodes (en)');
+    }
+
+    public function testMarketCodesOfDomainMarketsAreTheValues(): void
+    {
+        self::assertSame(['de', 'international.'], CredentialServices::marketCodes('domain_markets', ['example.de' => 'de', 'example.com' => 'international.']));
+        self::assertSame([], CredentialServices::marketCodes('token_auth', ['x' => 'y']));
     }
 
     public function testEmptyValueChangesNothing(): void

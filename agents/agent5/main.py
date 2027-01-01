@@ -189,8 +189,7 @@ def languages_sync(req: LanguageSync) -> dict:
     falschen wuerde er Content in die Sprache eines anderen Marktes schreiben.
     """
     try:
-        reader = shopware.ShopwareReader(req.tenant)
-        languages = reader.list_languages()
+        languages = shopware.list_shop_languages(req.tenant)
     except Exception as exc:
         log.error("Sprach-Sync (%s) fehlgeschlagen: %s", req.tenant, exc)
         raise HTTPException(status_code=502, detail=f"Shopware nicht erreichbar: {exc}")

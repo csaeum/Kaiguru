@@ -18,6 +18,7 @@ def _matomo_get(api_url, token, method, idsite, start, end, extra=None):
         "date": f"{start},{end}",
         "format": "JSON",
         "token_auth": token,
+        "filter_limit": -1,  # all rows, Matomo cuts off at 100 by default
     }
     if extra:
         params.update(extra)
@@ -72,6 +73,7 @@ def fetch_ai_page_discrepancy(api_url, token, idsite, favoured_by):
         "date": "last90",
         "format": "JSON",
         "token_auth": token,
+        "filter_limit": -1,  # all rows, Matomo cuts off at 100 by default
         "flat": 1,
     }
     resp = requests.post(api_url, data=params, timeout=180)

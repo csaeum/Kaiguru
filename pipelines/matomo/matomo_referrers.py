@@ -19,6 +19,7 @@ def fetch_referrer_types(api_url, token, idsite, start, end):
         "date": f"{start},{end}",
         "format": "JSON",
         "token_auth": token,
+        "filter_limit": -1,  # all rows, Matomo cuts off at 100 by default
     }
     resp = requests.post(api_url, data=params, timeout=180)
     resp.raise_for_status()
