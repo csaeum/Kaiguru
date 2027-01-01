@@ -378,6 +378,8 @@ def upsert_pages(cur, tenant: str, products: list, channels: dict, seo: dict, or
     # Aggregate variants onto parent: group by (sales_channel, parent_id or product_id)
     agg: dict = {}  # (market, page_product_id) -> accumulated data
     known = set(channels)
+    # A variant without own visibilities inherits them from its parent, the API returns them empty
+    visibilities = {p["id"]: {v["salesChannelId"] for v in (p.get("visibilities") or [])} for p in products}
 
     for prod in products:
         pid = prod["id"]
@@ -386,7 +388,7 @@ def upsert_pages(cur, tenant: str, products: list, channels: dict, seo: dict, or
         number = prod.get("productNumber")
         name = (prod.get("translated") or {}).get("name") or prod.get("name")
         active = prod.get("active")
-        vis = {v["salesChannelId"] for v in (prod.get("visibilities") or [])}
+        vis = visibilities[pid] or visibilities.get(parent_id, set())
 
         for cid in vis & known:
             ch = channels[cid]

@@ -58,3 +58,25 @@ def test_without_extra_ca_the_default_check_applies(monkeypatch):
     shopware_import.ca_bundle.cache_clear()
 
     assert shopware_import.ca_bundle() is True
+
+
+def test_variant_sales_are_counted_on_the_parent_page(monkeypatch):
+    written = []
+    monkeypatch.setattr(shopware_import, "execute_values", lambda cur, sql, rows, **kwargs: written.extend(rows))
+    channels = {"c1": {"market": "de", "base_url": "https://example.com", "currency_id": "eur"}}
+    # The variant comes first and has no visibilities of its own
+    products = [
+        {"id": "v1", "parentId": "p1", "productNumber": "A.1", "visibilities": []},
+        {
+            "id": "p1",
+            "productNumber": "A",
+            "name": "Parent",
+            "active": True,
+            "visibilities": [{"salesChannelId": "c1"}],
+        },
+    ]
+    orders = {("v1", "c1"): {"orders": 2, "quantity_sold": 3, "revenue_gross": 90.0, "sample_quantity": 0}}
+
+    shopware_import.upsert_pages(None, "demo", products, channels, {("p1", "c1"): "leather"}, orders)
+
+    assert written == [("de", "p1", "A", "Parent", "https://example.com/leather", True, 2, 3, 90.0, 0, 0.0)]
