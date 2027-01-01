@@ -79,5 +79,7 @@ body = urllib.parse.urlencode(
         "grant_type": "authorization_code",
     }
 ).encode()
+# False positive: the URL is a constant, user input only goes into the POST body.
+# nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected
 token = json.load(urllib.request.urlopen("https://oauth2.googleapis.com/token", body))
 print("Refresh Token:\n" + token["refresh_token"])
