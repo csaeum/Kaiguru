@@ -12,6 +12,7 @@ import sys
 import db
 
 sys.path.insert(0, "/app_shared")
+from content_rules import required_words  # noqa: E402
 from title_endings import trim_dangling  # noqa: E402
 
 PROMPT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "prompts")
@@ -328,6 +329,18 @@ def _source_data_block(live: dict, product: dict | None) -> str:
     return "\n\n".join(parts)
 
 
+def _length_block(live: dict) -> str:
+    """Mindestumfang der Beschreibung, damit der neue Text den Bestand nicht ausduennt. Leer ohne Massstab."""
+    required = required_words(live)
+    if not required:
+        return ""
+    return (
+        f"# Umfang der Beschreibung:\nDie bisherige Beschreibung hat {required[0]} Woerter. Die neue Beschreibung "
+        f"(Hauptfeld) braucht mindestens {required[1]} Woerter. Erreiche das mit den Inhalten und Themen der "
+        "bisherigen Seite. Erfinde nichts, auch keine Garantien, Zertifikate, Pruefungen oder Versandzusagen."
+    )
+
+
 def _variants_block(variants: dict | None) -> str:
     """Variantenbezeichnungen (Farben, Groessen, ...) als Verbotsliste fuer den Prompt (#397).
 
@@ -529,11 +542,12 @@ def render_main_user(task: dict, research_data: dict | None, tenant: str) -> str
         tpl = tpl.replace(k, v)
     # Appended instead of a placeholder: prompt_texts in the database wins over the files, and a
     # stored text without the placeholder would drop this block without any error.
-    source_data = "\n\n".join(
-        part
-        for part in (_source_data_block(live, briefing.get("product_data")), _variants_block(briefing.get("variants")))
-        if part
+    blocks = (
+        _source_data_block(live, briefing.get("product_data")),
+        _variants_block(briefing.get("variants")),
+        _length_block(live),
     )
+    source_data = "\n\n".join(part for part in blocks if part)
     return f"{tpl}\n\n{source_data}" if source_data else tpl
 
 
