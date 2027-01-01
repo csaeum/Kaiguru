@@ -8,6 +8,7 @@ use App\Draft\DraftRepository;
 use App\Draft\DraftReview;
 use App\Draft\FieldComparison;
 use App\Task\N8nTrigger;
+use App\Task\TaskPrerequisites;
 use App\Task\TaskRepository;
 use App\Tenant\TenantContext;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -26,6 +27,7 @@ final class DraftController extends AbstractController
         private readonly TaskRepository $tasks,
         private readonly TenantContext $tenants,
         private readonly N8nTrigger $trigger,
+        private readonly TaskPrerequisites $prerequisites,
     ) {
     }
 
@@ -35,6 +37,10 @@ final class DraftController extends AbstractController
         $this->checkToken($request);
         $tenant = $this->tenants->active();
         $main = !$this->draft($tenant, $id, $draftId)['platform'];
+        // Approving or rejecting the main draft starts an agent, social drafts do not.
+        if ($main && $this->isBlocked($tenant, $id)) {
+            return $this->toTask($id, $tenant);
+        }
         if ($this->review->approve($tenant, $id, $draftId)) {
             $this->addFlash('success', 'Entwurf freigegeben.');
             if ($main && !$this->trigger->isConfigured()) {
@@ -56,6 +62,8 @@ final class DraftController extends AbstractController
         $reason = trim($request->request->getString('rejection_reason'));
         if ('' === $reason) {
             $this->addFlash('error', 'Bitte einen Ablehnungsgrund angeben.');
+        } elseif ($main && $this->isBlocked($tenant, $id)) {
+            return $this->toTask($id, $tenant);
         } elseif ($this->review->reject($tenant, $id, $draftId, $reason)) {
             $this->addFlash('success', 'Entwurf abgelehnt.');
             if ($main && !$this->trigger->isConfigured()) {
@@ -126,6 +134,17 @@ final class DraftController extends AbstractController
         $this->addFlash('success', 'Gespeichert.');
 
         return $this->toTask($id, $tenant);
+    }
+
+    private function isBlocked(string $tenant, int $taskId): bool
+    {
+        $task = $this->tasks->find($tenant, $taskId);
+        $missing = null === $task ? [] : $this->prerequisites->missing($tenant, $task);
+        if ([] !== $missing) {
+            $this->addFlash('error', 'Es wurde nichts geändert. '.implode(' ', $missing));
+        }
+
+        return [] !== $missing;
     }
 
     /**

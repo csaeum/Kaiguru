@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Draft;
 
 use App\Security\KaiguruUser;
+use App\Tests\Support\GivesAgentPrerequisites;
 use App\Tests\Support\RecordedRequests;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -15,6 +16,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  */
 final class DraftPagesTest extends WebTestCase
 {
+    use GivesAgentPrerequisites;
+
     private KernelBrowser $client;
     private Connection $db;
     private RecordedRequests $http;
@@ -32,6 +35,7 @@ final class DraftPagesTest extends WebTestCase
         $this->db->beginTransaction();
         $this->db->executeStatement("INSERT INTO shared.tenants (slug, display_name) VALUES ('demo', 'P') ON CONFLICT DO NOTHING");
         $this->client->loginUser(new KaiguruUser('1', 'Test', 'test@example.test', null, ['demo'], ['main_user']));
+        $this->givePrerequisites($this->db);
     }
 
     protected function tearDown(): void

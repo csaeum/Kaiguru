@@ -288,13 +288,14 @@ def _run_main_content(
     # Output aufteilen und speichern
     core, extra, body_format = prompts.split_main_output(templates, parsed, research_data, locale)
 
-    # Issue #257: erfundene interne Links deterministisch durch einen echten, noch unbenutzten
-    # Kandidaten ersetzen (oder ersatzlos entfernen wenn keiner mehr uebrig ist), statt sich
-    # auf einen QA-Retry zu verlassen. Best effort -- schlaegt die Validierung fehl (z.B.
-    # Sitecrawl-Tabelle nicht erreichbar), bleibt der Draft unveraendert und QA faengt einen
-    # erfundenen Link wie bisher ab.
+    # Issue #257: eigene Links ohne Nachweis deterministisch durch einen echten Kandidaten ersetzen
+    # oder entfernen. Ohne Sitecrawl-Daten (auch bei Lesefehler) ist kein Link nachweisbar.
     try:
         known_urls = db.get_known_urls(tenant)
+    except Exception as exc:
+        log.warning("Task %s: Sitecrawl-URLs nicht lesbar, interne Links werden entfernt: %s", task_id, exc)
+        known_urls = set()
+    try:
         link_candidates = (research_data or {}).get("internal_link_candidates") or []
 
         def _lookup_by_anchor(anchor: str) -> list[dict]:
@@ -302,12 +303,12 @@ def _run_main_content(
             return db.get_internal_link_candidates(tenant, task.get("url") or "", anchor, locale, limit=12)
 
         core, extra, fix_notes = link_validation.validate_and_fix_links(
-            core, extra, known_urls, link_candidates, _lookup_by_anchor
+            core, extra, known_urls, link_candidates, _lookup_by_anchor, task.get("url")
         )
         for note in fix_notes:
             log.info("Task %s — Link-Validierung: %s", task_id, note)
     except Exception as exc:
-        log.warning("Task %s: Link-Validierung fehlgeschlagen (Draft bleibt unveraendert): %s", task_id, exc)
+        log.warning("Task %s: Link-Validierung fehlgeschlagen, QA prueft die Links: %s", task_id, exc)
 
     # Produktbeschreibung: kein Umschlag-div, keine CSS-Klassen (das Theme kuerzt `.product-description`
     # auf drei Zeilen). Best effort, ein Fehler hier laesst den Draft unveraendert.

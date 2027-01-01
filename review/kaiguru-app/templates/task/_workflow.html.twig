@@ -1,8 +1,11 @@
-{# Expects: task, status_labels, step_agent, agent_runs, next_status, previous_status, can_retrigger #}
+{# Expects: task, status_labels, step_agent, agent_runs, next_status, previous_status, can_retrigger, missing_prerequisites #}
 {% set tenant = active_tenant() %}
 {% set token = csrf_token('task-action') %}
 {% set action = path('task_status', {id: task.id, tenant: tenant}) %}
 {% set step_done = step_agent is null or (agent_runs[step_agent] is defined and agent_runs[step_agent].status == 'success') %}
+{# Buttons that would start an agent stay disabled while something is missing. #}
+{% set triggers = ['briefing', 'researching', 'switching_erlebniswelt', 'creating', 'qa', 'approved'] %}
+{% set blocked = missing_prerequisites is not empty %}
 {% set shop_warning = 'Das startet die Veröffentlichung und schreibt in den Shop. Fortfahren?' %}
 
 <section id="workflow" class="flex flex-wrap items-center justify-between gap-3 rounded-b-lg border-t border-slate-200 bg-slate-50 px-4 py-3 text-sm">
@@ -11,21 +14,21 @@
             <form method="post" action="{{ action }}" {% if previous_status == 'approved' %}onsubmit="return confirm('{{ shop_warning }}')"{% endif %}>
                 <input type="hidden" name="_token" value="{{ token }}">
                 <input type="hidden" name="new_status" value="{{ previous_status }}">
-                <button type="submit" class="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-slate-700 shadow-sm hover:bg-slate-100">← Zurück: {{ status_labels[previous_status] }}</button>
+                <button type="submit" {% if blocked and previous_status in triggers %}disabled {% endif %}class="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-slate-700 shadow-sm hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40">← Zurück: {{ status_labels[previous_status] }}</button>
             </form>
         {% endif %}
         {% if can_retrigger %}
             <form method="post" action="{{ action }}" {% if task.status == 'approved' %}onsubmit="return confirm('{{ shop_warning }}')"{% endif %}>
                 <input type="hidden" name="_token" value="{{ token }}">
                 <input type="hidden" name="new_status" value="{{ task.status }}">
-                <button type="submit" class="rounded-md bg-slate-900 px-3 py-1.5 font-medium text-white shadow-sm hover:bg-slate-700">{{ status_labels[task.status] }} {{ task.auto_advance ? 'erneut auslösen' : 'starten' }}</button>
+                <button type="submit" {% if blocked %}disabled {% endif %}class="rounded-md bg-slate-900 px-3 py-1.5 font-medium text-white shadow-sm hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40">{{ status_labels[task.status] }} {{ task.auto_advance ? 'erneut auslösen' : 'starten' }}</button>
             </form>
         {% endif %}
         {% if next_status %}
             <form method="post" action="{{ action }}" {% if not step_done %}onsubmit="return confirm('Der aktuelle Schritt lief noch nicht erfolgreich und würde übersprungen. Fortfahren?')"{% endif %}>
                 <input type="hidden" name="_token" value="{{ token }}">
                 <input type="hidden" name="new_status" value="{{ next_status }}">
-                <button type="submit" class="rounded-md border px-3 py-1.5 shadow-sm {{ step_done ? 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100' : 'border-red-400 bg-white text-red-700 hover:bg-red-50' }}">Weiter: {{ status_labels[next_status] }} →</button>
+                <button type="submit" {% if blocked and next_status in triggers %}disabled {% endif %}class="rounded-md border px-3 py-1.5 shadow-sm disabled:cursor-not-allowed disabled:opacity-40 {{ step_done ? 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100' : 'border-red-400 bg-white text-red-700 hover:bg-red-50' }}">Weiter: {{ status_labels[next_status] }} →</button>
             </form>
         {% endif %}
     </div>
