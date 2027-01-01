@@ -37,6 +37,15 @@
         {% endif %}
     </header>
 
+    {% if can_edit and missing_prerequisites is not empty and task.status != 'published' %}
+        <section id="prerequisites" class="mb-4 rounded border border-amber-300 bg-amber-50 p-3 text-sm">
+            <h2 class="font-semibold">Die Agenten lassen sich noch nicht starten</h2>
+            <ul class="mt-1 list-disc pl-5">
+                {% for m in missing_prerequisites %}<li>{{ m }}</li>{% endfor %}
+            </ul>
+        </section>
+    {% endif %}
+
     {% if task.deleted_at %}
         <p class="mb-4 rounded border border-amber-200 bg-amber-50 p-3 text-sm">Diese Aufgabe liegt im Papierkorb.</p>
     {% endif %}

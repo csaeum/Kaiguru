@@ -105,3 +105,33 @@ def test_anchor_lookup_not_called_when_pool_has_match():
     calls = []
     link_validation.validate_and_fix_links({}, _invented_pflege_extra(), KNOWN, pool, lambda a: calls.append(a) or [])
     assert calls == []
+
+
+PAGE = f"{BASE}/k/textilien/alcantara"
+
+
+def test_invented_relative_links_are_removed_everywhere() -> None:
+    core = {"body": '<p><a href="/alcantara-muster">Muster</a></p>'}
+    extra = {
+        "cf_seo_zusatztext": "<p><a href='/alcantara-auto'>Autositze</a></p>",
+        "internal_links": [{"target": "/alcantara-pflegeanleitung", "anchor": "Pflege"}],
+    }
+    core, extra, _ = link_validation.validate_and_fix_links(core, extra, KNOWN, [], page_url=PAGE)
+    assert core["body"] == "<p>Muster</p>"
+    assert extra["cf_seo_zusatztext"] == "<p>Autositze</p>"
+    assert extra["internal_links"] == []
+
+
+def test_real_relative_www_anchor_and_external_links_stay() -> None:
+    html = (
+        '<a href="/k/stahlarten/anilinstahl">a</a><a href="https://www.example.de/k/stahlarten/antikstahl">b</a>'
+        '<a href="#faq">c</a><a href="mailto:info@example.de">d</a><a href="https://wikipedia.org/x">e</a>'
+    )
+    core, _, notes = link_validation.validate_and_fix_links({"body": html}, {}, KNOWN, [], page_url=PAGE)
+    assert core["body"] == html and notes == []
+
+
+def test_without_crawl_data_no_internal_link_survives() -> None:
+    body = {"body": f'<a href="/k/x">a</a> <a href="{BASE}/y">b</a>'}
+    core, _, _ = link_validation.validate_and_fix_links(body, {}, set(), [], page_url=PAGE)
+    assert core["body"] == "a b"

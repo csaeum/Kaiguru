@@ -12,6 +12,7 @@ use App\Task\Agent5Client;
 use App\Task\CmsType;
 use App\Task\NewTask;
 use App\Task\TaskCreator;
+use App\Task\TaskPrerequisites;
 use App\Task\TaskRepository;
 use App\Task\TaskStatus;
 use App\Tenant\Market;
@@ -34,6 +35,7 @@ final class TaskController extends AbstractController
         private readonly TenantContext $tenants,
         private readonly TenantMarkets $markets,
         private readonly Agent5Client $agent5,
+        private readonly TaskPrerequisites $prerequisites,
     ) {
     }
 
@@ -131,7 +133,9 @@ final class TaskController extends AbstractController
             'agent5_ready' => $this->agent5->isConfigured(),
             'shopware_entity' => $shopwareEntity,
             'switchable' => $switchable,
-            'erlebniswelten' => $switchable ? $this->agent5->erlebniswelten($tenant) : [],
+            // Agent 5 reads the list with the shop write access and fails without it.
+            'erlebniswelten' => $switchable && $this->prerequisites->hasShopAccess($tenant) ? $this->agent5->erlebniswelten($tenant) : [],
+            'missing_prerequisites' => $this->prerequisites->missing($tenant, $task),
             'status_history' => $this->tasks->statusHistory($tenant, $id),
             'gsc_keywords' => null === $task['url'] ? [] : $this->gsc->topKeywords($tenant, (string) $task['url'], (string) $task['locale']),
             'opportunities' => $this->tasks->opportunities($tenant, $id),

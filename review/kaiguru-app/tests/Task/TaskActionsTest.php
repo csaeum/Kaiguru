@@ -8,6 +8,7 @@ use App\Security\KaiguruUser;
 use App\Task\N8nTrigger;
 use App\Task\TaskLifecycle;
 use App\Task\TaskStatus;
+use App\Tests\Support\GivesAgentPrerequisites;
 use App\Tests\Support\RecordedRequests;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -20,6 +21,8 @@ use Symfony\Component\HttpClient\MockHttpClient;
  */
 final class TaskActionsTest extends WebTestCase
 {
+    use GivesAgentPrerequisites;
+
     private KernelBrowser $client;
     private Connection $db;
     private RecordedRequests $http;
@@ -37,6 +40,7 @@ final class TaskActionsTest extends WebTestCase
         $this->db->beginTransaction();
         $this->db->executeStatement("INSERT INTO shared.tenants (slug, display_name) VALUES ('demo', 'P') ON CONFLICT DO NOTHING");
         $this->client->loginUser(new KaiguruUser('1', 'Test', 'test@example.test', null, ['demo'], ['main_user']));
+        $this->givePrerequisites($this->db);
     }
 
     protected function tearDown(): void
@@ -92,6 +96,25 @@ final class TaskActionsTest extends WebTestCase
             json_decode((string) $request['options']['body'], true, 3, \JSON_THROW_ON_ERROR),
         );
         self::assertContains('X-Internal-Token: test-token', $request['options']['normalized_headers']['x-internal-token']);
+    }
+
+    public function testMissingPrerequisitesStartNothing(): void
+    {
+        $id = $this->task();
+        $token = $this->tokenFromTask();
+        $this->db->executeStatement('DELETE FROM demo.site_crawl_runs');
+        $this->db->executeStatement("DELETE FROM shared.tenant_credentials WHERE tenant_slug = 'demo' AND service = 'shopware_write'");
+
+        $page = $this->client->request('GET', '/tasks/'.$id);
+        self::assertStringContainsString('Sitecrawl', $page->filter('#prerequisites')->text());
+        self::assertStringContainsString('Schreibzugang', $page->filter('#prerequisites')->text());
+        self::assertNotNull($page->selectButton('Weiter: Briefing')->attr('disabled'));
+
+        $this->client->request('POST', '/tasks/'.$id.'/status', ['_token' => $token, 'new_status' => 'briefing']);
+
+        self::assertSame('open', $this->statusOf($id));
+        self::assertSame([], $this->http->requests);
+        self::assertStringContainsString('Es wurde nichts gestartet.', $this->client->followRedirect()->text());
     }
 
     public function testNonTriggerStatusDoesNotNotifyN8n(): void

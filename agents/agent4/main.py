@@ -216,6 +216,7 @@ def _process(task_id: int, tenant: str) -> None:
         broken_external_targets=broken_external_targets,
         variants=(task.get("briefing_data") or {}).get("variants"),
         cms_type=task.get("cms_type"),
+        page_url=task.get("url"),
     )
 
     log.info(

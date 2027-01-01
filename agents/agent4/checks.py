@@ -8,12 +8,11 @@ import html
 import re
 import sys
 from difflib import SequenceMatcher
-from urllib.parse import urlparse
 
 sys.path.insert(0, "/app_shared")
 from structured_data import check_structured_data  # noqa: E402
 from title_endings import ends_dangling, ends_open_phrase  # noqa: E402
-from url_utils import normalize_url  # noqa: E402,F401 (re-exportiert fuer db.py)
+from url_utils import InternalLinkCheck, normalize_url  # noqa: E402,F401 (re-exportiert fuer db.py)
 
 META_TITLE_RANGE = (50, 65)
 META_DESC_RANGE = (140, 165)
@@ -22,7 +21,7 @@ BODY_MIN_WORDS = 80
 DUP_THRESHOLD = 0.80
 DE_LOCALES = {"de-DE", "de-AT", "de-CH"}
 
-_HREF_RE = re.compile(r'href="([^"]+)"', re.I)
+_HREF_RE = re.compile(r"""href=(["'])(.+?)\1""", re.I)
 _ID_RE = re.compile(r'id="([^"]+)"', re.I)
 
 
@@ -32,7 +31,7 @@ def extract_links(*texts: str) -> set[str]:
     for text in texts:
         if not text:
             continue
-        hrefs.update(_HREF_RE.findall(text))
+        hrefs.update(href for _quote, href in _HREF_RE.findall(text))
     return hrefs
 
 
@@ -121,6 +120,7 @@ def run_checks(
     broken_external_targets: set[str] | None = None,
     variants: dict | None = None,
     cms_type: str | None = None,
+    page_url: str | None = None,
 ) -> tuple[bool, list[str]]:
     notes: list[str] = []
     hard_fail = False
@@ -242,8 +242,8 @@ def run_checks(
     # existierende URLs erfunden (/muster, /pflege) - sowohl im strukturierten internal_links-
     # Feld als auch als <a href> mitten im Fliesstext. known_urls (site_pages aus dem
     # woechentlichen Sitecrawl, Issue #51) ist die einzige Quelle der Wahrheit fuer "existiert
-    # wirklich" - nur eigene Domains werden geprueft, externe Links (z.B. Wikipedia) ignoriert,
-    # da known_urls nur unsere eigenen Domains enthaelt. html_texts/hrefs werden unabhaengig von
+    # wirklich" - nur eigene Domains und relative Links werden geprueft, externe (z.B. Wikipedia) nicht.
+    # html_texts/hrefs werden unabhaengig von
     # known_urls extrahiert, da der Fragment-Link-Check (Punkt 10b) kein known_urls braucht.
     html_texts = [body] + [v for v in (draft.get("extra") or {}).values() if isinstance(v, str)]
     hrefs = extract_links(*html_texts)
@@ -252,16 +252,11 @@ def run_checks(
         if target:
             hrefs.add(target)
 
-    if known_urls is not None:
-        own_domains = {urlparse(u).netloc for u in known_urls if urlparse(u).netloc}
-        broken = sorted(
-            href for href in hrefs if urlparse(href).netloc in own_domains and normalize_url(href) not in known_urls
-        )
-        if broken:
-            notes.append(
-                f"FAIL Erfundene/kaputte interne Links (nicht im Sitecrawl gefunden): " f"{', '.join(broken[:5])}"
-            )
-            hard_fail = True
+    link_check = InternalLinkCheck(known_urls, page_url)
+    broken = sorted(href for href in hrefs if link_check.is_unverified(href))
+    if broken:
+        notes.append(f"FAIL Erfundene/kaputte interne Links (nicht im Sitecrawl gefunden): {', '.join(broken[:5])}")
+        hard_fail = True
 
     # 10b) Kaputte Fragment-/Anker-Links (Issue #151, Folgefund zu #149): der Check oben prueft
     # nur absolute Domain-URLs (urlparse(href).netloc) - reine Fragment-Links wie href="#muster"

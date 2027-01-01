@@ -9,6 +9,7 @@ use App\Task\Agent5Failure;
 use App\Task\InvalidStatusTransition;
 use App\Task\N8nTrigger;
 use App\Task\TaskLifecycle;
+use App\Task\TaskPrerequisites;
 use App\Task\TaskRepository;
 use App\Task\TaskStatus;
 use App\Tenant\TenantContext;
@@ -27,6 +28,7 @@ final class TaskActionController extends AbstractController
         private readonly TenantContext $tenants,
         private readonly N8nTrigger $trigger,
         private readonly Agent5Client $agent5,
+        private readonly TaskPrerequisites $prerequisites,
     ) {
     }
 
@@ -40,6 +42,14 @@ final class TaskActionController extends AbstractController
         }
 
         $tenant = $this->tenants->active();
+        $task = \in_array($status, TaskStatus::TRIGGERS, true) ? $this->tasks->find($tenant, $id) : null;
+        $missing = null === $task ? [] : $this->prerequisites->missing($tenant, $task);
+        if ([] !== $missing) {
+            $this->addFlash('error', 'Es wurde nichts gestartet. '.implode(' ', $missing));
+
+            return $this->toTask($id, $tenant);
+        }
+
         try {
             $changed = $this->lifecycle->changeStatus($tenant, $id, $status);
         } catch (InvalidStatusTransition $e) {
