@@ -177,9 +177,12 @@ brauchen beim allerersten Start `docker compose up -d --build`, danach reicht `u
 
 ## 9. Nacharbeiten nach dem ersten Start
 
-1. **`cf_locale_map` befüllen** — Shopware-Sprach-UUIDs für AT/CH/en-INT über
-   `GET /api/language` an der Shopware-Instanz auslesen und eintragen
-   (siehe `POST /languages/sync` von Agent 5).
+1. **Marktsprachen und Marktcodes:** Die App übernimmt die Shopware-Sprach-UUIDs beim Speichern der
+   Shopware-Zugangsdaten (Lesezugang, ein hinterlegter Schreibzugang hat Vorrang) und per Knopf auf der
+   Zugangsdaten-Seite. Nichts von Hand in die Datenbank eintragen.
+   In allen JSON-Feldern der Zugangsdaten gelten genau diese Marktcodes: `de`, `at`, `ch`,
+   `international` (der Markt `en-INT`, nicht `en`) und `fr`, jeweils nur die Märkte des Mandanten.
+   Bei „Domain-Markt-Zuordnung“ steht der Code rechts: `{"example.com": "international"}`.
 2. **Erster Zitadel-Login** in der App testen, insbesondere dass ein Admin die Admin-Seiten sieht.
 3. **n8n-Workflow importieren:** `n8n/workflows/cf-status-trigger.json` über die n8n-UI
    ("Import from File") einspielen. Der Workflow orchestriert die komplette Agenten-Pipeline

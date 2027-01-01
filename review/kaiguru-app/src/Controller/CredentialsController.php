@@ -11,6 +11,7 @@ use App\Task\Agent5Failure;
 use App\Tenant\CredentialServices;
 use App\Tenant\CredentialStore;
 use App\Tenant\LanguageSyncMessage;
+use App\Tenant\TenantMarkets;
 use App\Tenant\TenantProvisioner;
 use App\Tenant\TenantProvisionException;
 use App\Tenant\TenantRegistry;
@@ -35,6 +36,7 @@ final class CredentialsController extends AbstractController
         private readonly Agent5Client $agent5,
         private readonly TenantProvisioner $provisioner,
         private readonly LoggerInterface $logger,
+        private readonly TenantMarkets $markets,
     ) {
     }
 
@@ -136,6 +138,7 @@ final class CredentialsController extends AbstractController
             'services' => $services,
             'shared' => $shared,
             'locale_map' => $this->registry->localeMap($slug),
+            'markets' => $this->markets->channels($slug),
         ]);
     }
 
@@ -174,6 +177,13 @@ final class CredentialsController extends AbstractController
             }
         }
 
+        $unknown = \is_array($value) ? array_diff(CredentialServices::marketCodes($field, $value), $this->markets->channels($slug)) : [];
+        if ([] !== $unknown) {
+            $this->addFlash('error', \sprintf('Nichts gespeichert: %s enthält unbekannte Marktcodes (%s). Erlaubt sind: %s.', $fieldDefinition['label'], implode(', ', $unknown), implode(', ', $this->markets->channels($slug))));
+
+            return $this->back($slug, $service);
+        }
+
         try {
             $this->store->setField($slug, $service, $field, $value);
         } catch (InvalidTokenException) {
@@ -183,9 +193,9 @@ final class CredentialsController extends AbstractController
         }
         $this->addFlash('success', \sprintf('%s: %s gespeichert.', $definition['label'], $fieldDefinition['label']));
 
-        // Sind die Lese-Zugangsdaten für Shopware gesetzt, lassen sich die Sprach-UUIDs übernehmen.
+        // Mit Shopware-Zugangsdaten lassen sich die Sprach-UUIDs übernehmen, ein Schreibziel hat dabei Vorrang.
         // Best effort: ein nicht erreichbarer Shop darf das Speichern nicht scheitern lassen.
-        if ('shopware_read' === $service) {
+        if ('shopware_read' === $service || 'shopware_write' === $service) {
             $this->syncLanguages($slug);
         }
 

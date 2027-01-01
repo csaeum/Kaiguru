@@ -12,6 +12,8 @@ import json
 
 
 import db
+import httpx
+
 import shop_target
 
 # Feldlisten kommen aus native_fields.py -- EINE Quelle fuer Discovery (was geschrieben wird)
@@ -106,8 +108,8 @@ def _get_credential(tenant: str, service: str) -> dict:
     return cred
 
 
-def _token(base_url: str, client_id: str, client_secret: str) -> str:
-    r = shop_target.request(
+def _token(base_url: str, client_id: str, client_secret: str, send=None) -> str:
+    r = (send or shop_target.request)(
         "POST",
         f"{base_url}/api/oauth/token",
         json={"grant_type": "client_credentials", "client_id": client_id, "client_secret": client_secret},
@@ -129,6 +131,46 @@ def _attrs(response_data: dict) -> dict:
     """Shopware gibt je nach Format entweder JSON:API (data.attributes) oder flach zurück."""
     data = response_data.get("data", response_data)
     return data.get("attributes", data)
+
+
+def _list_languages(send, base_url: str, headers: dict) -> list[dict]:
+    """
+    Alle Sprachen des Shops mit ihrem Locale-Code (Issue #284) —
+    [{"id":..., "name":..., "code": "de-AT"}].
+
+    Der Abgleich MUSS ueber `locale.code` laufen, nie ueber `language.name`: der Anzeigename wird
+    pro Installation frei vergeben. `locale.code` ist ein normierter Wert, den Shopware selbst fuehrt.
+    """
+    r = send(
+        "POST",
+        f"{base_url}/api/search/language",
+        json={"limit": 100, "associations": {"locale": {}}},
+        headers=headers,
+        timeout=30,
+    )
+    r.raise_for_status()
+    return [
+        {"id": it.get("id"), "name": it.get("name"), "code": (it.get("locale") or {}).get("code")}
+        for it in r.json().get("data") or []
+    ]
+
+
+def list_shop_languages(tenant: str) -> list[dict]:
+    """
+    Sprachen fuer die Zuordnung Markt -> Sprach-UUID. Ist ein Schreibziel hinterlegt, gilt es, weil die
+    UUIDs zu dem Shop passen muessen, in den geschrieben wird. Sonst wird mit shopware_read gelesen:
+    das aendert nichts, deshalb ohne die Host-Liste des Schreibziels.
+    """
+    if db.get_shopware_credential(tenant, "shopware_write"):
+        return ShopwareReader(tenant).list_languages()
+
+    def send(method: str, url: str, **kwargs) -> httpx.Response:
+        return httpx.request(method, url, verify=shop_target.ssl_context(), **kwargs)
+
+    cred = _get_credential(tenant, "shopware_read")
+    base_url = cred["api_url"].rstrip("/")
+    token = _token(base_url, cred["client_id"], cred["client_secret"], send)
+    return _list_languages(send, base_url, _base_headers(token))
 
 
 class ShopwareReader:
@@ -176,34 +218,8 @@ class ShopwareReader:
         return [{"id": it.get("id"), "name": it.get("name") or it.get("id")} for it in items]
 
     def list_languages(self) -> list[dict]:
-        """
-        Alle Sprachen des Shops mit ihrem Locale-Code (Issue #284) —
-        [{"id":..., "name":..., "code": "de-AT"}].
-
-        Der Abgleich MUSS ueber `locale.code` laufen, nie ueber `language.name`: der
-        Anzeigename wird pro Installation frei vergeben (bei demo heissen die
-        Sprachen "Oesterreich"/"Schweiz", nicht "Deutsch (AT)"). `locale.code` ist dagegen
-        ein normierter Wert, den Shopware selbst fuehrt — live gemessen 2026-09-17.
-        """
-        r = shop_target.request(
-            "POST",
-            f"{self._base_url}/api/search/language",
-            json={"limit": 100, "associations": {"locale": {}}},
-            headers=self._headers,
-            timeout=30,
-        )
-        r.raise_for_status()
-        out = []
-        for it in r.json().get("data") or []:
-            locale = it.get("locale") or {}
-            out.append(
-                {
-                    "id": it.get("id"),
-                    "name": it.get("name"),
-                    "code": locale.get("code"),
-                }
-            )
-        return out
+        """Alle Sprachen des Schreibziels, siehe _list_languages()."""
+        return _list_languages(shop_target.request, self._base_url, self._headers)
 
     def read_translated(
         self,

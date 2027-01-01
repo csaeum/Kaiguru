@@ -28,6 +28,7 @@ def fetch_visits(api_url, token, idsite, start, end):
         "date": f"{start},{end}",
         "format": "JSON",
         "token_auth": token,
+        "filter_limit": -1,  # all rows, Matomo cuts off at 100 by default
     }
     last_exc = None
     for attempt in range(1, _MAX_ATTEMPTS + 1):
