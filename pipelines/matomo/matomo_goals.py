@@ -1,4 +1,3 @@
-import os
 import datetime
 import sys
 
@@ -8,8 +7,6 @@ sys.path.insert(0, "/app_shared")
 import tenant_config  # noqa: E402
 
 from cron_status import track  # noqa: E402
-
-API_ROOT = os.environ.get("MATOMO_API_URL", "")
 
 # Reserved-Value fuer Matomos eigenen Ecommerce-Sonderfall bei Goals.get (kein numerisches Goal).
 ECOMMERCE_GOAL_ID = "ecommerceOrder"
@@ -23,7 +20,7 @@ LOCALE_TO_CHANNEL = {
 }
 
 
-def _matomo_get(token, method, idsite, start, end, extra=None):
+def _matomo_get(api_url, token, method, idsite, start, end, extra=None):
     params = {
         "module": "API",
         "method": method,
@@ -35,7 +32,7 @@ def _matomo_get(token, method, idsite, start, end, extra=None):
     }
     if extra:
         params.update(extra)
-    resp = requests.post(API_ROOT, data=params, timeout=180)
+    resp = requests.post(api_url, data=params, timeout=180)
     resp.raise_for_status()
     data = resp.json()
     if isinstance(data, dict) and data.get("result") == "error":
@@ -43,15 +40,15 @@ def _matomo_get(token, method, idsite, start, end, extra=None):
     return data
 
 
-def fetch_goals_overview(token, idsite, start, end, goal_id):
+def fetch_goals_overview(api_url, token, idsite, start, end, goal_id):
     """Site-weite taegliche Uebersicht fuer EIN Goal. Goals.get OHNE idGoal liefert entgegen der
     urspruenglichen Annahme keine Aufschluesselung nach Goal-ID, sondern nur die uber ALLE Goals
     aggregierten Zahlen (live am 2026-08-15 gegen die echte Instanz widerlegt) -- deshalb hier
     wie bei fetch_page_goal() ein Aufruf je Goal-ID, mit explizitem idGoal."""
-    return _matomo_get(token, "Goals.get", idsite, start, end, extra={"idGoal": goal_id})
+    return _matomo_get(api_url, token, "Goals.get", idsite, start, end, extra={"idGoal": goal_id})
 
 
-def fetch_goal_definitions(token, idsite):
+def fetch_goal_definitions(api_url, token, idsite):
     """Die in Matomo manuell angelegten (Nicht-Ecommerce) Goals einer Site.
 
     ACHTUNG: Matomo liefert hier je nach Befuellung ZWEI verschiedene Formen -- eine Liste von
@@ -64,7 +61,7 @@ def fetch_goal_definitions(token, idsite):
         "format": "JSON",
         "token_auth": token,
     }
-    resp = requests.post(API_ROOT, data=params, timeout=60)
+    resp = requests.post(api_url, data=params, timeout=60)
     resp.raise_for_status()
     data = resp.json()
     if isinstance(data, dict) and data.get("result") == "error":
@@ -75,7 +72,7 @@ def fetch_goal_definitions(token, idsite):
     return data
 
 
-def site_has_ecommerce(token, idsite):
+def site_has_ecommerce(api_url, token, idsite):
     """Ob eine Site Ecommerce-Tracking aktiviert hat (SitesManager.getSiteFromId) -- steuert ob
     zusaetzlich zu den echten Goals auch der Ecommerce-Sonderfall abgefragt wird."""
     params = {
@@ -85,7 +82,7 @@ def site_has_ecommerce(token, idsite):
         "format": "JSON",
         "token_auth": token,
     }
-    resp = requests.post(API_ROOT, data=params, timeout=60)
+    resp = requests.post(api_url, data=params, timeout=60)
     resp.raise_for_status()
     data = resp.json()
     if isinstance(data, dict) and data.get("result") == "error":
@@ -114,24 +111,25 @@ def _goal_names(defs):
     return names
 
 
-def resolve_goals(token, idsite):
+def resolve_goals(api_url, token, idsite):
     """Alle abzufragenden Goal-IDs + Anzeigenamen einer Site: konfigurierte Goals plus
     'ecommerceOrder' falls die Site Ecommerce-Tracking hat."""
-    defs = fetch_goal_definitions(token, idsite)
+    defs = fetch_goal_definitions(api_url, token, idsite)
     names = _goal_names(defs)
     goal_ids = list(names.keys())
-    if site_has_ecommerce(token, idsite):
+    if site_has_ecommerce(api_url, token, idsite):
         goal_ids.append(ECOMMERCE_GOAL_ID)
         names[ECOMMERCE_GOAL_ID] = "Ecommerce"
     return goal_ids, names
 
 
-def fetch_page_goal(token, idsite, start, end, url, goal_id):
+def fetch_page_goal(api_url, token, idsite, start, end, url, goal_id):
     """Seitengenaue Conversion-/Umsatzzahlen fuer eine Landingpage-URL + ein einzelnes Goal.
     segment=entryPageUrl==<url> rechnet der GESAMTEN Visit-Conversion die Einstiegsseite zu
     (Session-Attribution, kein Kausalitaetsbeweis -- siehe docs/). Ein Aufruf
     deckt den kompletten Datumsbereich in einer Antwort ab (period=day + Datumsbereich)."""
     return _matomo_get(
+        api_url,
         token,
         "Goals.get",
         idsite,
@@ -186,7 +184,7 @@ def main():
             print(f"[{tenant}] keine Matomo-Zugangsdaten hinterlegt, ueberspringe.")
             continue
         tenant_config.safe_slug(tenant)
-        token, sites = creds["token_auth"], creds["sites"]
+        api_url, token, sites = creds["api_url"], creds["token_auth"], creds["sites"]
 
         optimized_urls = load_optimized_urls(tenant)
 
@@ -200,11 +198,11 @@ def main():
 
         for channel, cfg in sites.items():
             idsite, start = cfg["idsite"], cfg["start"]
-            goal_ids, goal_names = resolve_goals(token, idsite)
+            goal_ids, goal_names = resolve_goals(api_url, token, idsite)
 
             # -- Site-weite taegliche Uebersicht, ein Aufruf je Goal (siehe fetch_goals_overview) --
             for goal_id in goal_ids:
-                data = fetch_goals_overview(token, idsite, start, today, goal_id)
+                data = fetch_goals_overview(api_url, token, idsite, start, today, goal_id)
                 for date_str, m in data.items():
                     if not m:
                         continue
@@ -238,7 +236,7 @@ def main():
             urls_for_channel = [u for (locale, u) in optimized_urls if LOCALE_TO_CHANNEL.get(locale) == channel]
             for url in urls_for_channel:
                 for goal_id in goal_ids:
-                    data = fetch_page_goal(token, idsite, start, today, url, goal_id)
+                    data = fetch_page_goal(api_url, token, idsite, start, today, url, goal_id)
                     for date_str, m in data.items():
                         if not m:
                             continue

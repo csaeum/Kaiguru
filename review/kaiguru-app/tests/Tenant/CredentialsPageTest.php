@@ -82,6 +82,19 @@ final class CredentialsPageTest extends WebTestCase
         self::assertArrayHasKey('sites', $this->store->fieldTimestamps('demo', 'bing_webmaster'));
     }
 
+    public function testMatomoUrlIsATenantFieldAndExamplesCanBeCopied(): void
+    {
+        $page = $this->client->request('GET', self::URL.'?tab=matomo');
+
+        self::assertCount(1, $page->filter('#f-matomo-api_url'));
+        // The examples stay visible next to their copy button, "..." fields get neither.
+        self::assertSame(
+            ['https://matomo.example.com/index.php'],
+            [$page->filter('[data-controller="clipboard"] code')->first()->text()],
+        );
+        self::assertCount(2, $page->filter('[data-action="clipboard#copy"]'));
+    }
+
     public function testEmptyValueChangesNothing(): void
     {
         $this->save('bing_webmaster', 'api_key', 'abcdef1234567890');  // gitleaks:allow - made-up value

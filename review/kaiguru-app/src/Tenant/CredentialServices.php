@@ -53,8 +53,9 @@ final class CredentialServices
         return [
             'gsc' => ['label' => 'Google Search Console', 'fields' => [...$oauth, $json('properties', 'Properties (JSON, pro Markt)', '{"de": "sc-domain:example.de", "at": "sc-domain:example.at"}')]],
             'matomo' => ['label' => 'Matomo', 'fields' => [
+                $text('api_url', 'Matomo-Adresse', 'https://matomo.example.com/index.php'),
                 $text('token_auth', 'Token Auth'),
-                $json('sites', 'Sites (JSON, pro Markt)', '{"de": {"idsite": 6, "start": "2022-11-27"}, "at": {"idsite": 9, "start": "2022-11-27"}}'),
+                $json('sites', 'Sites (JSON, pro Markt)', '{"de": {"idsite": 1, "start": "2026-01-01"}, "at": {"idsite": 2, "start": "2026-01-01"}}'),
             ]],
             'shopware_read' => ['label' => 'Shopware (Lesezugriff)', 'fields' => [
                 ...$shopware,
