@@ -52,10 +52,22 @@ final class OpportunityPagesTest extends WebTestCase
         $crawler = $this->client->request('GET', '/opportunities');
 
         self::assertResponseIsSuccessful();
-        self::assertCount(2, $crawler->filter('tbody tr:not([data-aufgabe-form])'));
+        self::assertCount(2, $crawler->filter('tbody tr'));
         self::assertStringContainsString('CTR-Schwäche', $crawler->filter('tbody')->text());
         self::assertStringContainsString('Nahe Top-Positionen', $crawler->filter('tbody')->text());
         self::assertSame('2', $crawler->filter('h1 + span')->text());
+    }
+
+    public function testTaskButtonOpensTheFormOfItsRow(): void
+    {
+        $id = $this->opportunity('https://a.test/x', 'ctr_leak', keyword: 'soft leather');
+
+        $crawler = $this->client->request('GET', '/opportunities');
+
+        self::assertCount(1, $crawler->filter('tbody button[popovertarget="aufgabe-'.$id.'"]:not([popovertargetaction])'));
+        $window = $crawler->filter('#aufgabe-'.$id.'[popover]');
+        self::assertCount(1, $window->filter('form[action*="/opportunities/'.$id.'/"] button[type="submit"]'));
+        self::assertStringContainsString('soft leather', $window->text());
     }
 
     public function testFiltersAreApplied(): void
@@ -64,10 +76,10 @@ final class OpportunityPagesTest extends WebTestCase
         $this->opportunity('https://a.test/y', 'blog_decline', 'de-AT');
         $this->opportunity('https://a.test/z', 'ctr_leak', status: 'ignored');
 
-        self::assertCount(1, $this->client->request('GET', '/opportunities?type=blog_decline')->filter('tbody tr:not([data-aufgabe-form])'));
-        self::assertCount(1, $this->client->request('GET', '/opportunities?locale=de-AT')->filter('tbody tr:not([data-aufgabe-form])'));
-        self::assertCount(1, $this->client->request('GET', '/opportunities?status=ignored')->filter('tbody tr:not([data-aufgabe-form])'));
-        self::assertCount(3, $this->client->request('GET', '/opportunities?status=all')->filter('tbody tr:not([data-aufgabe-form])'));
+        self::assertCount(1, $this->client->request('GET', '/opportunities?type=blog_decline')->filter('tbody tr'));
+        self::assertCount(1, $this->client->request('GET', '/opportunities?locale=de-AT')->filter('tbody tr'));
+        self::assertCount(1, $this->client->request('GET', '/opportunities?status=ignored')->filter('tbody tr'));
+        self::assertCount(3, $this->client->request('GET', '/opportunities?status=all')->filter('tbody tr'));
     }
 
     public function testResolvedOpportunitiesOnlyShowUnderTheirFilter(): void
@@ -76,10 +88,10 @@ final class OpportunityPagesTest extends WebTestCase
         $id = $this->opportunity('https://a.test/y', 'broken_link', status: 'resolved');
         $this->db->executeStatement('UPDATE demo_cf.cf_seo_opportunities SET resolved_at = ? WHERE id = ?', ['2026-11-15 07:00:00+00', $id]);
 
-        self::assertCount(1, $this->client->request('GET', '/opportunities')->filter('tbody tr:not([data-aufgabe-form])'));
+        self::assertCount(1, $this->client->request('GET', '/opportunities')->filter('tbody tr'));
 
         $crawler = $this->client->request('GET', '/opportunities?status=resolved');
-        self::assertCount(1, $crawler->filter('tbody tr:not([data-aufgabe-form])'));
+        self::assertCount(1, $crawler->filter('tbody tr'));
         self::assertStringContainsString('erledigt am 15.11.2026', $crawler->filter('tbody')->text());
     }
 
@@ -89,9 +101,9 @@ final class OpportunityPagesTest extends WebTestCase
             $this->opportunity('https://a.test/'.$i);
         }
 
-        self::assertCount(50, $this->client->request('GET', '/opportunities')->filter('tbody tr:not([data-aufgabe-form])'));
-        self::assertCount(1, $this->client->request('GET', '/opportunities?page=2')->filter('tbody tr:not([data-aufgabe-form])'));
-        self::assertCount(1, $this->client->request('GET', '/opportunities?page=999')->filter('tbody tr:not([data-aufgabe-form])'));
+        self::assertCount(50, $this->client->request('GET', '/opportunities')->filter('tbody tr'));
+        self::assertCount(1, $this->client->request('GET', '/opportunities?page=2')->filter('tbody tr'));
+        self::assertCount(1, $this->client->request('GET', '/opportunities?page=999')->filter('tbody tr'));
     }
 
     public function testTaskAndCooldownReplaceTheIgnoreButton(): void
@@ -120,10 +132,9 @@ final class OpportunityPagesTest extends WebTestCase
 
         $crawler = $this->client->request('GET', '/opportunities');
 
-        self::assertCount(3, $crawler->filter('tbody tr:not([data-aufgabe-form])'));
-        self::assertCount(1, $crawler->filter('tr[data-aufgabe-form]'));
-        self::assertCount(1, $crawler->filter('a[href="#aufgabe-'.$free.'"]'));
-        self::assertCount(1, $crawler->filter('details#aufgabe-'.$free.' form[action*="/opportunities/'.$free.'/accept"]'));
+        self::assertCount(3, $crawler->filter('tbody tr'));
+        self::assertCount(1, $crawler->filter('tbody [popover]'));
+        self::assertCount(1, $crawler->filter('#aufgabe-'.$free.'[popover] form[action*="/opportunities/'.$free.'/accept"]'));
     }
 
     public function testTaskCanBeCreatedFromTheListForm(): void
@@ -131,7 +142,7 @@ final class OpportunityPagesTest extends WebTestCase
         $id = $this->opportunity('https://a.test/neu');
 
         $crawler = $this->client->request('GET', '/opportunities');
-        $form = $crawler->filter('details#aufgabe-'.$id.' form')->form(['title' => 'Neue Seite', 'cms_type' => 'shopware_category']);
+        $form = $crawler->filter('#aufgabe-'.$id.' form')->form(['title' => 'Neue Seite', 'cms_type' => 'shopware_category']);
         $this->client->submit($form);
 
         self::assertResponseRedirects();
@@ -146,7 +157,7 @@ final class OpportunityPagesTest extends WebTestCase
 
         $crawler = $this->client->request('GET', '/opportunities?gruppe=competitor');
 
-        self::assertCount(1, $crawler->filter('details#aufgabe-'.$gap.' input[name="url"][required]'));
+        self::assertCount(1, $crawler->filter('#aufgabe-'.$gap.' input[name="url"][required]'));
         self::assertSame(1, $crawler->filter('select[name="cms_type"] option[selected]')->count());
     }
 
@@ -160,7 +171,7 @@ final class OpportunityPagesTest extends WebTestCase
         self::assertSame('new', $this->db->fetchOne('SELECT status FROM demo_cf.cf_seo_opportunities WHERE id = ?', [$first]));
 
         $crawler = $this->client->request('GET', '/opportunities?locale=de-DE');
-        $this->client->submit($crawler->filter('tbody form')->form());
+        $this->client->submit($crawler->filter('tbody form[action*="/ignore"]')->form());
 
         self::assertResponseRedirects('/opportunities?tenant=demo&gruppe=improve&locale=de-DE&status=new&page=1');
         self::assertSame(['ignored', 'ignored'], $this->db->fetchFirstColumn('SELECT status FROM demo_cf.cf_seo_opportunities WHERE id IN (?, ?)', [$first, $second]));
@@ -190,7 +201,7 @@ final class OpportunityPagesTest extends WebTestCase
         $this->opportunity('https://konkurrenz.test/x', 'competitor_keyword_gap');
 
         $improve = $this->client->request('GET', '/opportunities');
-        self::assertCount(1, $improve->filter('tbody tr:not([data-aufgabe-form])'));
+        self::assertCount(1, $improve->filter('tbody tr'));
         self::assertStringContainsString('Seite verbessern 1', preg_replace('/\s+/', ' ', $improve->filter('nav[aria-label="Opportunity-Gruppen"]')->text()) ?? '');
         self::assertStringContainsString('Technische Fehler 1', preg_replace('/\s+/', ' ', $improve->filter('nav[aria-label="Opportunity-Gruppen"]')->text()) ?? '');
         self::assertStringContainsString('Konkurrenz 1', preg_replace('/\s+/', ' ', $improve->filter('nav[aria-label="Opportunity-Gruppen"]')->text()) ?? '');
@@ -203,7 +214,7 @@ final class OpportunityPagesTest extends WebTestCase
         self::assertCount(0, $technical->filter('a[href^="#aufgabe-"]'));
 
         $competitor = $this->client->request('GET', '/opportunities?gruppe=competitor');
-        self::assertCount(1, $competitor->filter('tbody tr:not([data-aufgabe-form])'));
+        self::assertCount(1, $competitor->filter('tbody tr'));
     }
 
     public function testUrlWithAllThreeKindsShowsUpInEveryTabWithOnlyItsOwnTypes(): void
@@ -231,6 +242,6 @@ final class OpportunityPagesTest extends WebTestCase
         $crawler = $this->client->request('GET', '/opportunities?gruppe=quatsch&type=broken_link');
 
         self::assertResponseIsSuccessful();
-        self::assertCount(1, $crawler->filter('tbody tr:not([data-aufgabe-form])'));
+        self::assertCount(1, $crawler->filter('tbody tr'));
     }
 }

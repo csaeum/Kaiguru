@@ -121,7 +121,19 @@
                                     <span class="rounded bg-slate-500 px-1.5 py-0.5 text-xs text-white" title="Seite kürzlich optimiert, die GSC-Daten sind noch nicht aktualisiert">Beobachtung bis {{ o.cooldown_until|date('d.m.Y') }}</span>
                                 {% else %}
                                     {% if can_create_task and is_granted('ROLE_MAIN_USER') %}
-                                    <a href="#aufgabe-{{ o.opp_ids|first }}" class="mr-1 rounded bg-emerald-600 px-2 py-0.5 text-xs text-white hover:bg-emerald-700">Aufgabe</a>
+                                    <button type="button" popovertarget="aufgabe-{{ o.opp_ids|first }}" class="mr-1 rounded bg-emerald-600 px-2 py-0.5 text-xs text-white hover:bg-emerald-700">Aufgabe</button>
+                                    {# Native popover: opens above the list, closes on Escape or a click outside, no script needed #}
+                                    <div id="aufgabe-{{ o.opp_ids|first }}" popover class="m-auto max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-lg border border-slate-300 bg-white p-4 text-left text-sm whitespace-normal text-slate-900 shadow-xl backdrop:bg-slate-900/50">
+                                        <div class="flex items-start justify-between gap-3">
+                                            <div>
+                                                <h2 class="text-base font-semibold">Aufgabe anlegen</h2>
+                                                <p class="break-all text-slate-600">{{ o.url|url_path }}</p>
+                                                {% if o.keyword %}<p class="text-slate-500">Suchbegriff: {{ o.keyword }}</p>{% endif %}
+                                            </div>
+                                            <button type="button" popovertarget="aufgabe-{{ o.opp_ids|first }}" popovertargetaction="hide" class="rounded border border-slate-300 px-2 py-0.5 hover:bg-slate-100" aria-label="Schließen">✕</button>
+                                        </div>
+                                        {% include 'opportunity/_accept_form.html.twig' with {opp: o, cms_types: cms_types, locales: locales, tab: group} only %}
+                                    </div>
                                     {% endif %}
                                     {% if is_granted('ROLE_MAIN_USER') %}
                                     <form method="post" action="{{ path('opportunity_ignore', query|merge({id: o.opp_ids|first, page: pager.page})) }}" class="inline">
@@ -133,16 +145,6 @@
                                 {% endif %}
                             </td>
                         </tr>
-                        {% if grouped and can_create_task and is_granted('ROLE_MAIN_USER') and not o.active_task_id and not in_cooldown %}
-                            <tr class="bg-slate-50" data-aufgabe-form>
-                                <td colspan="10" class="px-2 py-0">
-                                    <details id="aufgabe-{{ o.opp_ids|first }}" class="py-1 text-sm">
-                                        <summary class="cursor-pointer text-xs text-slate-500">Aufgabe anlegen für {{ o.url|url_path }}</summary>
-                                        {% include 'opportunity/_accept_form.html.twig' with {opp: o, cms_types: cms_types, locales: locales, tab: group} only %}
-                                    </details>
-                                </td>
-                            </tr>
-                        {% endif %}
                     {% endfor %}
                 </tbody>
             </table>
