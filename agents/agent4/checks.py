@@ -10,6 +10,7 @@ import sys
 from difflib import SequenceMatcher
 
 sys.path.insert(0, "/app_shared")
+from content_rules import required_words, unbacked_claims  # noqa: E402
 from structured_data import check_structured_data  # noqa: E402
 from title_endings import ends_dangling, ends_open_phrase  # noqa: E402
 from url_utils import InternalLinkCheck, normalize_url  # noqa: E402,F401 (re-exportiert fuer db.py)
@@ -121,6 +122,8 @@ def run_checks(
     variants: dict | None = None,
     cms_type: str | None = None,
     page_url: str | None = None,
+    briefing: dict | None = None,
+    facts: list | None = None,
 ) -> tuple[bool, list[str]]:
     notes: list[str] = []
     hard_fail = False
@@ -147,6 +150,23 @@ def run_checks(
     if wc < BODY_MIN_WORDS:
         notes.append(f"FAIL Body zu kurz: {wc} Wörter (Minimum {BODY_MIN_WORDS})")
         hard_fail = True
+
+    # 2b) Umfang gegenueber dem Bestand: ein viel kuerzerer Text wuerde Inhalt von der Seite nehmen.
+    live = (briefing or {}).get("live_content") or {}
+    required = required_words(live)
+    if required and wc < required[1]:
+        notes.append(
+            f"FAIL Beschreibung viel kürzer als der Bestand: {wc} Wörter, "
+            f"bisher {required[0]} (mindestens {required[1]})"
+        )
+        hard_fail = True
+
+    # 2c) Zusagen ohne Beleg: nur ein Hinweis, ob sie stimmen, weiss nur der Mensch im Review.
+    if briefing is not None:
+        written = [draft.get(k) for k in ("meta_title", "meta_description", "h1", "body", "extra")]
+        sources = [live, briefing.get("product_data"), facts]
+        for claim in unbacked_claims(written, sources):
+            notes.append(f"WARN Unbelegte Zusage, bitte prüfen: „{claim}“")
 
     # 3) HTML-Regeln (Shopware-6-konform)
     for pattern, label in _FORBIDDEN_HTML:

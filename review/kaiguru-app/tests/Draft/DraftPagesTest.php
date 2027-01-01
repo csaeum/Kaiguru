@@ -92,6 +92,16 @@ final class DraftPagesTest extends WebTestCase
         return $this->db->fetchOne('SELECT status FROM demo_cf.cf_tasks WHERE id = ?', [$task]);
     }
 
+    public function testUnbackedClaimsAreShownAboveTheTabs(): void
+    {
+        $task = $this->task();
+        $this->draft($task, ['qa_notes' => "WARN Unbelegte Zusage, bitte prüfen: „garantierte Farbechtheit“\nQA bestanden"]);
+
+        $box = $this->client->request('GET', '/tasks/'.$task)->filter('#claims');
+
+        self::assertSame(['„garantierte Farbechtheit“'], $box->filter('li')->each(static fn ($li): string => $li->text()));
+    }
+
     public function testApproveMovesTaskAndStartsAgentOnlyOnce(): void
     {
         $task = $this->task();

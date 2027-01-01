@@ -83,6 +83,17 @@
         {name: 'history', label: 'Backups & Historie', run: agent_runs.agent5 ?? null},
     ] %}
 
+    {# Promises the old page did not make: the person reviewing decides, so they must not hide in the QA tab. #}
+    {% set claims = main_draft is not null and main_draft.qa_notes ? main_draft.qa_notes|split("\n")|filter(n => n starts with 'WARN Unbelegte Zusage') : [] %}
+    {% if claims is not empty and task.status != 'published' %}
+        <section id="claims" class="mb-4 rounded border border-amber-300 bg-amber-50 p-3 text-sm">
+            <h2 class="font-semibold">Zusagen ohne Beleg – bitte vor der Freigabe prüfen</h2>
+            <ul class="mt-1 list-disc pl-5">
+                {% for c in claims %}<li>{{ c|replace({'WARN Unbelegte Zusage, bitte prüfen: ': ''}) }}</li>{% endfor %}
+            </ul>
+        </section>
+    {% endif %}
+
     <div data-controller="tabs" data-tabs-default-value="overview">
         <div class="mb-4 flex flex-wrap items-end justify-between gap-2 border-b border-slate-200">
             <div role="tablist" class="-mb-px flex flex-wrap gap-1">

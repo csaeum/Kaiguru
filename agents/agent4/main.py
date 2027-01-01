@@ -217,6 +217,8 @@ def _process(task_id: int, tenant: str) -> None:
         variants=(task.get("briefing_data") or {}).get("variants"),
         cms_type=task.get("cms_type"),
         page_url=task.get("url"),
+        briefing=task.get("briefing_data") or {},
+        facts=[task.get("custom_prompt"), term_context],
     )
 
     log.info(
